@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.22 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates)
+CARRIACOU CONNECT MARKETPLACE v1.22.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -450,8 +450,7 @@ It redefines no earlier function. If you ever re-run an earlier file, run platfo
 
 What the Analytics tab shows (choose This week / This month / Last 30 / Last 90 days / custom range; days are Grenada days, America/Grenada)
   Island GMV (orders), order count, average order, cancelled/refunded totals, daily GMV chart
-  Wallet volume (TEST MONEY): order payments, POS charges, person-to-person transfers; refunds and test top-ups listed separately
-  Platform fee ESTIMATE (see below)
+  Wallet volume and the Platform fee ESTIMATE (see below) are shown only while wallet_mode is 'test'; hidden while the wallet is off
   Growth: businesses and consumers (total, new, active), 12-month charts of new businesses, new consumers, active businesses
   Plan mix and TEST-MODE subscription revenue estimate from placeholder prices; churn (downgrades, removed businesses, upgrades)
   Category demand: orders, units and revenue per product category
@@ -469,12 +468,14 @@ Definitions (so the numbers can be checked by hand)
   Churn: downgrades come from the audit log (tier_changed to a lower plan); removed businesses are audit-log vendor ids whose business row no longer exists,
   dated by their last audit entry (approximate). churn % = (downgraded + removed) / businesses that existed at the start of the range.
 
-Platform fee (ESTIMATE ONLY, NOTHING IS CHARGED OR MOVED)
-  Settings tab > Platform fee. Default 0%. Allowed 0 to 30, two decimals.
-  Estimated per item as round(amount x rate in force when it was paid / 100, 2), then summed. Items = wallet-paid orders (by paid_at, still paid, not refunded)
-  + paid POS charges. Cash orders (pay on pickup/delivery) are NOT counted because the platform never handles that money.
-  The rate in force comes from platform_fee_history (append-only: every change adds a row effective from the moment of saving), so changing the rate never rewrites
-  earlier months. Nothing is written to orders, wallets or the ledger. A real fee would need a licensed payment provider (see Pay_Design_Notes.txt).
+Platform fee (ESTIMATE ONLY, NOTHING IS CHARGED OR MOVED) — v1.22.1
+  This is the old test-wallet fee estimate, not the live per-order fees (1% card / 2% pay on pickup, set on Funds & exits).
+  While platform_flags.wallet_mode is 'off' (the live default since the customer wallet was parked), the Settings card and the
+  analytics estimate / wallet-volume figures are hidden. When wallet_mode is 'test', Settings tab shows "Platform fee (test wallet)".
+  Default 0%. Allowed 0 to 30, two decimals. Estimated per item as round(amount x rate in force when it was paid / 100, 2), then summed.
+  Items = parked test-wallet paid orders (by paid_at, still paid, not refunded) + paid POS charges. Cash, card and pay-on-pickup orders
+  are not counted. The rate in force comes from platform_fee_history (append-only), so changing the rate never rewrites earlier months.
+  Nothing is written to orders, wallets or the ledger.
 
 Subscription revenue estimate
   Settings tab > Plan prices. The defaults (Lite 0, Standard 30, Plus+ 60, Pro 120, Enterprise 300 EC$/month) are PLACEHOLDERS, shown with a "placeholder" label until you edit them.
@@ -985,7 +986,24 @@ v1.22 (14 Nov 2026) - Storefront templates, Phase 1 (foundation)
 - Not in Phase 1 (later phases, as planned): item options and the Pizza Builder, configured cart
   lines, deals, pickup slots, the "Waiting for opening" vendor list, scheduled grace reminders
   (7 days and 1 day before the end) and overnight opening hours (past midnight).
-- Version label v1.22 in the banner, footer and service worker (cache bumped).
+- Version label v1.22 in the banner, footer and service worker (superseded by v1.22.1 below).
 - Tests (outside the repo): test/pgtemplates.mjs (local Postgres, whole run order, file run twice),
   test/templates_flow.js with test/mock_templates.js (390px screenshots in screens/v1_22/), plus
   regression runs of the existing suites.
+
+v1.22.1 (15 Nov 2026) - hide the stale test-wallet platform fee while the wallet is off
+- The Admin Panel Settings "Platform fee" card and the Analytics "Platform fee (estimate)" /
+  "Wallet volume" / "Wallet activity" figures were written for the old customer wallet
+  (wallet-paid orders and POS charges). That wallet has been parked behind
+  platform_flags.wallet_mode since v1.16 and is 'off' on live; the live per-order fees are
+  fee_card_pct / fee_direct_pct (1% / 2%), set on Funds & exits.
+- While wallet_mode is 'off' (and when flags() falls back to its legacy default, also 'off'),
+  those Settings and Analytics blocks are hidden. The per-order card/direct fees are unchanged.
+- When wallet_mode is 'test', the Settings card comes back with plain wording: it applies only
+  to the parked test wallet's wallet-paid orders and POS charges, is an analytics estimate only
+  (nothing is deducted or moved), and is separate from the per-order card and pay-on-pickup fees.
+- Front-end only (platform.js). No SQL changes.
+- Version label v1.22.1 in the banner, footer and service worker (cache bumped).
+- Tests (outside the repo): test/pa_flow.js covers both wallet modes and takes 390px screenshots
+  in screens/v1_22_1/.
+
