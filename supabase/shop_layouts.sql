@@ -10,7 +10,7 @@ create table if not exists public.vendor_layouts (
   updated_by  uuid
 );
 alter table public.vendor_layouts drop constraint if exists vendor_layouts_custom_slug_ck;
-alter table public.vendor_layouts add constraint vendor_layouts_custom_slug_ck check (layout_mode = 'default' or layout_slug is not null);
+alter table public.vendor_layouts add constraint vendor_layouts_custom_slug_ck check (layout_mode <> 'custom' or layout_slug is not null);  -- v1.22: 'template' mode needs no slug
 alter table public.vendor_layouts enable row level security;
 drop policy if exists vendor_layouts_read on public.vendor_layouts;
 create policy vendor_layouts_read on public.vendor_layouts for select to anon, authenticated using (true);  -- shop pages are public

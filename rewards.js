@@ -59,7 +59,7 @@ async funds(){
  let acc=[];try{const r=await sb.rpc('my_vendor_access');if(!r.error&&Array.isArray(r.data))acc=r.data.filter(a=>a.is_owner||(a.perms||[]).includes('refunds'))}catch(e){}
  if(!acc.length){R.innerHTML='<div class="notice"><b>CC Cash is only for vendors</b> (business owners and sub-admins), to pay for Carriacou Connect services. Customers pay shops on pickup or online by card. <a href="rewards.html">See your Rewards</a>.</div>';return}
  const q=new URLSearchParams(location.search);let vid=(acc.find(a=>a.vendor_id===q.get('v'))||acc[0]).vendor_id,key=uuid();
- const KL={topup_card_test:'Card top-up (test)',topup_office:'Office top-up',fees:'Platform fees',fee_refund:'Fee refund',subscription:'Subscription',featured:'Featured listing / ads',setup:'Setup / photo service',layout:'Custom layout service',cc_goods:'Carriacou Connect goods',adjustment:'Adjustment',exit_payout:'Exit refund'};
+ const KL={topup_card_test:'Card top-up (test)',topup_office:'Office top-up',fees:'Platform fees',fee_refund:'Fee refund',subscription:'Subscription',featured:'Featured listing / ads',setup:'Setup / photo service',layout:'Custom layout service',template:'Storefront template',cc_goods:'Carriacou Connect goods',adjustment:'Adjustment',exit_payout:'Exit refund'};
  const draw=async note=>{
   const r=await sb.rpc('vendor_funds',{p_vendor:vid});if(r.error){R.innerHTML='<div class="notice err">'+esc(fixErr(r.error))+'</div>';return}
   const F=r.data,a=acc.find(x=>x.vendor_id===vid),ex=F.exit,FL=await C.flags();const canPlan=a.is_owner||(a.perms||[]).includes('plan');

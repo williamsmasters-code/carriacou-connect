@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.21.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates)
+CARRIACOU CONNECT MARKETPLACE v1.22 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -914,3 +914,78 @@ v1.21.1 (10 Nov 2026) - card expiry auto-slash, card number grouping
   are unchanged.
 - Tests (outside the repo): test/card_expiry_flow.js (390px), plus a re-run of test/paymock_flow.js;
   test/pgorderreview.mjs and test/orderreview_flow.js (23h allowed / 25h rejected).
+
+v1.22 (14 Nov 2026) - Storefront templates, Phase 1 (foundation)
+- Built exactly as Phase 1 of Storefront_Templates_Plan v6. The 9 small details Daniel accepted are
+  built in (see the plan, section "Small details: decided"). Nothing is run on live Supabase in this
+  commit and nothing is pushed.
+- NEW SQL: supabase/storefront_templates.sql. Run it AFTER review_edit_window.sql. Idempotent (safe
+  to run more than once). Re-run it after shop_layouts.sql or financial_v2.sql if either is ever
+  re-run. Full fresh-database run order, end of the list:
+    ... wallet_repurpose, shop_layouts, shop_gift_cards, reviews, photo_labels, financial_v2,
+    payments_mock, order_reviews, account_cart, review_edit_window, storefront_templates.
+  Also changed for a fresh database (no need to re-run on live, storefront_templates.sql makes the
+  same changes): shop_layouts.sql (the custom-slug check only applies to custom mode) and
+  financial_v2.sql ('template' added to the CC Cash ledger, bill, spend and service-charge kinds).
+- Three kinds of shop page: default, template (new) and custom. Only the platform admin switches a
+  template on, through the approval queue. A custom layout always wins and pauses the template
+  (the template and its settings are kept). shop_layout() returns mode 'template' with the key and
+  any grace date; shop_layout.js draws it with storefront.js and falls back to the default layout
+  on any problem (file missing, script error, SQL not run).
+- Fees (admin settings, all EMPTY until set in Admin Panel > Template requests > Template fees):
+  a setup fee per template (Pizzeria, Restaurant / Food Services, Automotive Parts, Building
+  Supplies, Food Store), the Pro discount % and the change fee. Enterprise: included, changes free.
+  Pro: setup fee and change fee less the Pro discount. Plus+: full fee. Lite / Standard: locked
+  preview only. A request whose fee is not set can only be approved with Waive fee (reason needed).
+- Requests: the shop owner asks from Studio > Storefront (one waiting request at a time; can cancel
+  it). Admin Panel > Template requests: Approve (optional note, optional Waive fee with reason) or
+  Deny (reason required, the shop sees it; the shop can ask again straight away). Approving
+  re-checks the plan and custom layout, re-quotes, and bills through the CC Cash service-charge flow
+  (bill kind 'template'). Fully covered by CC Cash or EC$0 (Enterprise, waived, restore): the
+  template switches on now. Not covered: the rest is invoiced and the template switches on when the
+  bill is paid, either by the shop from CC Cash (Pay button, template_invoice_pay) or at the office
+  (admin "Mark paid", admin_template_invoice_mark_paid). Approved but unpaid after 30 days: the
+  request is cancelled ("Payment not received"), the bill is cancelled and any CC Cash taken for it
+  is returned (checked whenever the queue or the Studio is opened; no scheduled job).
+- Plan changes (trigger on vendors.tier): moving below the plan that covers the template starts a
+  30-day grace period (template stays on, banner in the Studio, one in-app notice); after it the
+  shop shows the default layout. Returning to a covering plan at any time switches it back on free.
+  Enterprise dropping to Pro or Plus+: same 30 days, and the shop can request the template again to
+  pay the add-on (setup price for its plan) and keep it. Pro to Plus+: nothing to pay. Moving up to
+  Enterprise: no refund. Old template settings are kept on a change.
+- Template building blocks (Phase 1): banner and logo (https links), tagline, accent colour, opening
+  hours (up to 3 ranges a day) and special dates with an Open now / Closed badge (Carriacou time),
+  ready time and busy mode, "Take orders while the shop is closed" (default off), shop sections
+  (menu sections, category tiles or aisles, up to 30) with products assigned to them and an
+  "Other items" group, regular fixed-price items added to the normal cart, and a printable /
+  shareable menu with a QR code (bundled vendor/qrcode.js; nothing is sent anywhere).
+- Orders on a live template shop (trigger before insert on orders, so every place-order path is
+  covered): if the shop is closed and does not take orders while closed, the order is refused with
+  "SHOP_CLOSED: <shop> is closed right now and is not taking orders until it opens (<day time>).
+  Please try again then." (the prefix is stripped at checkout). Otherwise orders.ready_estimate_at is
+  set to now (or the next opening time) plus the ready minutes, and shows on the order timeline as
+  "Ready around ... AST". Shops with no hours set are never limited. Shops without a live template
+  are not affected at all.
+- New tables (RLS on; public read for the shop-page tables, no direct writes; template_requests is
+  readable by the shop owner / sub-admins and the admin only): template_fees, template_requests,
+  vendor_template_settings, vendor_hours, vendor_hours_exceptions, shop_sections. New columns:
+  vendor_layouts.template_key / template_cover / template_fee_bill_id / template_grace_until /
+  template_live_at, platform_flags.template_pro_discount_pct / template_change_fee_cents,
+  products.section_id, orders.ready_estimate_at. vendor_bills status can now be 'cancelled'.
+- RPCs (SECURITY DEFINER, search_path public, pg_temp). Vendor: template_fee_quote,
+  my_template_requests, template_request_submit, template_request_cancel, template_invoice_pay,
+  vendor_template_settings_save, vendor_hours_save, vendor_sections_save, vendor_product_sections.
+  Public: shop_storefront, shop_hours. Admin (each checks is_admin() and writes the audit log):
+  admin_template_requests, admin_template_request_approve, admin_template_request_deny,
+  admin_template_invoice_mark_paid, admin_set_template_fees, admin_set_vendor_template.
+- New files: storefront.js (template shop page), storefront_studio.js (Studio > Storefront tab, for
+  the owner and sub-admins), admin_templates.js (Admin Panel > Template requests). Changed:
+  shop_layout.js, auth.js, admin.html, admin.js, app.js, cc.js, rewards.js, admin_funds.js,
+  vendor.html, dashboard-vendor.html, style.css, sw.js.
+- Not in Phase 1 (later phases, as planned): item options and the Pizza Builder, configured cart
+  lines, deals, pickup slots, the "Waiting for opening" vendor list, scheduled grace reminders
+  (7 days and 1 day before the end) and overnight opening hours (past midnight).
+- Version label v1.22 in the banner, footer and service worker (cache bumped).
+- Tests (outside the repo): test/pgtemplates.mjs (local Postgres, whole run order, file run twice),
+  test/templates_flow.js with test/mock_templates.js (390px screenshots in screens/v1_22/), plus
+  regression runs of the existing suites.

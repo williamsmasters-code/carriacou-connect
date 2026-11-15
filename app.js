@@ -174,7 +174,7 @@ ${nv>1?`<p class="muted">Your cart has items from ${nv} vendors, so it becomes $
 <p class="muted">${opts?'Tax is worked out by the server and shown above. They are re-checked when you place the order.':'Prices are re-checked by the server when you place the order.'}</p>${CARD?payNote.replace('(coming soon)','(TEST MODE – no real money)'):payNote}<p><a href="cart.html">Edit cart</a></p></aside></div>`;
 const f=$('#cof'),m=$('#cm');
 const susp=await window.CC.acctStatus(sb);if(susp.suspended){m.className='notice err';m.textContent=susp.message+' You cannot place orders right now.';m.hidden=false;$('#cgo').disabled=true}
-const cleanErr=t=>String(t||'').replace(/^(DELIVERY_PAUSED|CARD_COMING_SOON|WALLET_RETIRED):\s*/,'').replace(/^ACCOUNT_SUSPENDED:\s*/,'').replace(/^VENDOR_UNAVAILABLE:\s*/,'Sorry, one of the businesses in your cart is not taking orders right now. Remove its items and try again. ');
+const cleanErr=t=>String(t||'').replace(/^(DELIVERY_PAUSED|CARD_COMING_SOON|WALLET_RETIRED|SHOP_CLOSED):\s*/,'').replace(/^ACCOUNT_SUSPENDED:\s*/,'').replace(/^VENDOR_UNAVAILABLE:\s*/,'Sorry, one of the businesses in your cart is not taking orders right now. Remove its items and try again. ');
 const payWallet=()=>!!wal&&f.pay&&f.pay.value==='wallet';
 const planFrom=()=>{if(!opts)return;Object.keys(byV).forEach(v=>{const r=f.querySelector('input[name="ful_'+v+'"]:checked');plan[v].fulfilment=r?r.value:(opts[v].pickup_enabled?'pickup':'delivery');const sel=f.querySelector('#area_'+v);plan[v].area=sel?sel.value:''})};
 const anyDel=()=>opts?Object.values(plan).some(p=>p.fulfilment==='delivery'):(f.ful&&f.ful.value==='delivery');

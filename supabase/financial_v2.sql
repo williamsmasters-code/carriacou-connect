@@ -380,9 +380,9 @@ grant execute on function public.my_points() to authenticated;
 -- ---------- 6. CC Cash: vendor-only, spent only on Carriacou Connect services and goods ----------
 alter table public.vendor_funds_ledger drop constraint if exists vendor_funds_ledger_kind_check;
 alter table public.vendor_funds_ledger add constraint vendor_funds_ledger_kind_check check (kind in
-  ('topup_card_test','topup_office','fees','fee_refund','subscription','featured','setup','layout','cc_goods','adjustment','exit_payout'));
+  ('topup_card_test','topup_office','fees','fee_refund','subscription','featured','setup','layout','cc_goods','template','adjustment','exit_payout'));  -- 'template' added in v1.22 (storefront_templates.sql)
 alter table public.vendor_bills drop constraint if exists vendor_bills_kind_check;
-alter table public.vendor_bills add constraint vendor_bills_kind_check check (kind in ('fees','subscription','featured','setup','layout','cc_goods'));
+alter table public.vendor_bills add constraint vendor_bills_kind_check check (kind in ('fees','subscription','featured','setup','layout','cc_goods','template'));
 
 create or replace function public.vendor_funds_fin2() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -390,7 +390,7 @@ begin
   if not exists (select 1 from public.vendors where id = new.vendor_id) then raise exception 'CC_CASH: CC Cash belongs to a business only'; end if;
   if new.amount_cents > 0 and new.kind not in ('topup_card_test','topup_office','fee_refund','adjustment') then
     raise exception 'CC_CASH: CC Cash is added only by a top-up, a fee refund or a Carriacou Connect adjustment'; end if;
-  if new.amount_cents < 0 and new.kind not in ('fees','subscription','featured','setup','layout','cc_goods','exit_payout','adjustment') then
+  if new.amount_cents < 0 and new.kind not in ('fees','subscription','featured','setup','layout','cc_goods','template','exit_payout','adjustment') then
     raise exception 'CC_CASH: CC Cash can only be spent on Carriacou Connect services and goods'; end if;
   return new;
 end $$;
@@ -403,8 +403,8 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare bid uuid;
 begin
   if not public.is_admin() then raise exception 'Only the platform admin can charge services'; end if;
-  if p_kind not in ('subscription','featured','setup','layout','cc_goods') then
-    raise exception 'CC Cash pays only for Carriacou Connect services and goods: subscription, featured listings/ads, setup, custom layout or Carriacou Connect goods'; end if;
+  if p_kind not in ('subscription','featured','setup','layout','cc_goods','template') then
+    raise exception 'CC Cash pays only for Carriacou Connect services and goods: subscription, featured listings/ads, setup, custom layout, storefront template or Carriacou Connect goods'; end if;
   if not exists (select 1 from public.vendors where id = p_vendor) then raise exception 'Business not found'; end if;
   if coalesce(p_amount_cents, 0) <= 0 then raise exception 'Enter an amount'; end if;
   bid := public._settle(p_vendor, p_kind, p_amount_cents, nullif(btrim(coalesce(p_note, '')), ''));
@@ -456,7 +456,7 @@ begin
     'vendor_id', p_vendor, 'currency', 'CC Cash', 'balance_cents', public._funds_bal(p_vendor), 'sub_credit_cents', public._subcred_bal(p_vendor),
     'test_mode', f.credit_test_mode, 'fee_card_pct', f.fee_card_pct, 'fee_direct_pct', f.fee_direct_pct, 'fee_refund_pct', f.fee_refund_pct,
     'next_cycle', public._next_cycle(), 'topup_max_cents', f.topup_test_max_cents,
-    'spend_on', to_jsonb(array['subscription','fees','featured','setup','layout','cc_goods']),
+    'spend_on', to_jsonb(array['subscription','fees','featured','setup','layout','cc_goods','template']),
     'unbilled_cents', (select coalesce(sum(fee_cents), 0) from public.order_fees where vendor_id = p_vendor and billed_at is null and status = 'charged'),
     'fees', coalesce((select jsonb_agg(x order by x->>'charged_at' desc) from (select jsonb_build_object('order_id', o.id, 'order_number', o.order_number, 'fee_class', fe.fee_class,
         'rate_pct', fe.rate_pct, 'base_cents', fe.base_cents, 'fee_cents', fe.fee_cents, 'status', fe.status, 'refund_cents', fe.refund_cents,
