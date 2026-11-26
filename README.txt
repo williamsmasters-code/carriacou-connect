@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.22.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates)
+CARRIACOU CONNECT MARKETPLACE v1.23 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1007,3 +1007,47 @@ v1.22.1 (15 Nov 2026) - hide the stale test-wallet platform fee while the wallet
 - Tests (outside the repo): test/pa_flow.js covers both wallet modes and takes 390px screenshots
   in screens/v1_22_1/.
 
+
+v1.23 (26 Nov 2026) - Storefront templates, Phase 2 (item options, cart line ids, checkout)
+- New SQL: supabase/storefront_options.sql. Run it ONCE, AFTER storefront_templates.sql. No other live
+  file needs to be re-run. It is idempotent. If account_cart.sql, tax_delivery.sql, standard_analytics.sql
+  or orders.sql is ever run again, run storefront_options.sql again afterwards, because it redefines some
+  of their functions (see the header of the file).
+- Item options (template shops only): vendors build option groups in the Studio (Storefront tab, Item
+  options panel): Size, Crust, Toppings, Extras and so on. Each group can be:
+  - required or optional, with a fewest and most number of picks;
+  - given free picks, and the vendor chooses which picks are free: the cheapest, the first chosen, or the
+    options marked Included;
+  - allowed to take left half / right half choices. A half topping costs the full price;
+  - priced once for every size, or with a price for each size.
+  Options are archived, not deleted, so past orders keep their names and prices. The Sold out button
+  works even while the template is paused.
+- Items: the vendor ticks the groups an item uses and sets a preset: none, editable, or a locked "set menu"
+  item that adds to the cart in one tap. The vendor can also allow special instructions (up to 200
+  characters). Options never count toward the plan's product limit; each dish or preset is one product.
+- Customers: on a template shop page an item with options shows Choose and a "from" price. The product page
+  shows Choose options. A basic configurator (options.js) lists the groups, the whole / left / right buttons,
+  Free and Included badges, the instructions box, the quantity and a live price. The price shown always comes
+  from the server (price_configured_item). The full drawn Pizza Builder is Phase 3.
+- Prices are worked out only on the server (_opt_price): checkout_quote and place_order price every line
+  again and ignore any price the browser sends.
+- Cart: every account cart row now has a line id. The same configuration merges into one line; different
+  configurations (or different instructions) are separate lines. Plain items keep using the v1.21 cart
+  RPCs, so older cached app versions keep working. Configured lines use the new RPCs (cart_lines,
+  cart_add_line, cart_update_line, cart_remove_lines, cart_merge_lines, cart_replace_lines). Guest
+  configured lines are kept in localStorage cconnect_cart_lines_v1 and move to the account when the
+  customer signs in. In the cart each configured line shows its choices and note, with Edit, quantity and
+  remove.
+- Orders: the configuration is copied onto order_items (selections with names and charged prices,
+  options_summary, line_note, base_price_xcd, options_price_xcd). unit_price_xcd stays the final unit price,
+  so stock, reports, card refunds and CC Points work as before. Receipts, the customer order page, the
+  vendor order view and the printable order show the choices (Left / Right halves too) and the note.
+- Deals and codes never stack: the checkout keeps whichever saves the customer more and says so
+  (orders.discount_source / discount_label). The deals themselves come in a later phase; until then the
+  deal hook returns nothing and codes work exactly as before.
+- When a shop's template is paused (custom layout, or the plan grace period has ended), items with options
+  cannot be ordered, but plain items keep selling.
+- Pickup only and card payments in mock mode, as before.
+- Version label v1.23 in the banner, footer and service worker (cache bumped; options.js is cached).
+- Tests (outside the repo): test/pgoptions.mjs (Postgres) and test/options_flow.js (browser, 390px
+  screenshots in screens/v1_23/).

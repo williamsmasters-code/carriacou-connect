@@ -108,7 +108,8 @@ async function buildOrder(o,ex){
  // items
  P.h2('Items');
  const items=o.order_items||[];
- const rows=items.map(i=>[i.product_name,String(i.quantity),money(i.unit_price_xcd),money(i.line_total_xcd!=null?i.line_total_xcd:Number(i.unit_price_xcd)*Number(i.quantity))]);
+ // v1.23: chosen options (Left / Right halves included) and special instructions print under the item name
+ const rows=items.map(i=>[i.product_name+(i.options_summary?'\n'+String(i.options_summary).split(' · ').join('\n'):'')+(i.line_note?'\nNote: '+i.line_note:''),String(i.quantity),money(i.unit_price_xcd),money(i.line_total_xcd!=null?i.line_total_xcd:Number(i.unit_price_xcd)*Number(i.quantity))]);
  if(!rows.length)rows.push(['(no items)','','','']);
  table(P,[{t:'Item',w:.5},{t:'Qty',w:.1,align:'right'},{t:'Unit price',w:.2,align:'right'},{t:'Line total',w:.2,align:'right'}],rows);
  // totals

@@ -1,7 +1,7 @@
 // v1.22 Studio "Storefront" tab (Storefront templates, Phase 1).
 // Owner: request a template (or a change), cancel a waiting request, pay an invoiced fee from CC Cash, and set up the template:
 //   banner, logo, tagline, accent colour, ready time and busy mode, orders while closed, opening hours and special dates.
-// Owner and sub-admins: shop sections and which products go in them. Lite / Standard: locked preview with an upgrade link.
+// Owner and sub-admins: shop sections and which products go in them. v1.23: the Item options panel (options_studio.js) sits below. Lite / Standard: locked preview with an upgrade link.
 // All rules are enforced in supabase/storefront_templates.sql; this screen only shows them.
 (function(){
 const C=window.CC||(window.CC={});
@@ -24,7 +24,7 @@ const priceLine=q=>{
 const STATE={pending:['Waiting for approval','wait'],waiting_payment:['Approved: payment needed','pay'],live:['Approved','ok'],denied:['Denied','no'],cancelled:['Cancelled','off']};
 async function mount(el,o){
  const {sb,vendor}=o;const canSec=!!(o.can&&o.can('products_edit'));
- let st=null,info=null,prods=null,msg=null,hours=null,exc=null,secs=null;
+ let st=null,info=null,prods=null,msg=null,hours=null,exc=null,secs=null,optsEl=null;
  const say=(t,ok)=>{msg={t,ok}};
  const load=async()=>{
   const r=await sb.rpc('my_template_requests',{p_vendor:vendor.id});
@@ -87,8 +87,10 @@ async function mount(el,o){
    ${(st.requests||[]).length?`<h4>Your template requests</h4><ul class="sfs-reqs">${st.requests.slice(0,6).map(reqHtml).join('')}</ul>`:''}
    <h4>Templates</h4>${tplHtml()}
    <div id="sfs-form"></div>
-   ${setup?`<h3 class="sfs-h">Set up your ${esc(L.label)} storefront</h3>${L.live?'':'<p class="muted">You can set it up now. Shoppers see it once it is switched on.</p>'}<p><a class="btn ghost" href="vendor.html?id=${encodeURIComponent(vendor.id)}&amp;sfpreview=1" target="_blank" rel="noopener">Preview my storefront</a></p>${settingsHtml()}${hoursHtml()}${secHtml()}`:''}`;
-  msg=null;wire()};
+   ${setup?`<h3 class="sfs-h">Set up your ${esc(L.label)} storefront</h3>${L.live?'':'<p class="muted">You can set it up now. Shoppers see it once it is switched on.</p>'}<p><a class="btn ghost" href="vendor.html?id=${encodeURIComponent(vendor.id)}&amp;sfpreview=1" target="_blank" rel="noopener">Preview my storefront</a></p>${settingsHtml()}${hoursHtml()}${secHtml()}<div id="sfs-opts"></div>`:''}`;
+  msg=null;wire();
+  // v1.23 item options (options_studio.js): mounted once, kept across redraws of this tab
+  const ph=el.querySelector('#sfs-opts');if(ph&&C.optionsStudio){if(!optsEl){optsEl=document.createElement('div');optsEl.className='sfs-box ops';optsEl.id='sfs-opts-box';C.optionsStudio.mount(optsEl,{sb,vendor,can:o.can})}ph.replaceWith(optsEl)}};
  const run=async(fn,okText)=>{const r=await fn();if(r.error){say(fixErr(r.error.message),false);draw();return null}if(okText)say(okText,true);await load();draw();return r};
  const wire=()=>{
   el.querySelectorAll('[data-req]').forEach(b=>b.onclick=()=>{const k=b.dataset.req,q=(st.templates||[]).find(x=>x.template_key===k)||{};const f=el.querySelector('#sfs-form');

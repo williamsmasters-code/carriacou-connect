@@ -122,7 +122,9 @@ function authLinks(){return '<a href="login.html">Sign in</a><a class="pill" hre
 // v1.7.1 / v1.21: header cart count. When signed in, the server cart (account_carts, via cart_get / cart_set / cart_merge / cart_replace / cart_remove) is the source of truth and follows the account across devices. localStorage cconnect_cart_v1 is the guest cart and a cache. A guest cart is merged into the account on sign-in, then the guest copy is cleared. Logout always clears the local cache so the next person on the device does not see it. Guest carts start empty after logout.
 // Count only valid lines: skip empty/'undefined'/'null' keys and non-positive or non-numeric quantities. Stale product ids are removed when a catalogue page (cart, browse, home, etc.) successfully loads products (applied to the server cart too when signed in).
 function cartCount(c){let n=0;if(!c||typeof c!=='object'||Array.isArray(c))return 0;for(const[id,q]of Object.entries(c)){if(!id||id==='undefined'||id==='null')continue;const v=Math.floor(Number(q));if(Number.isFinite(v)&&v>0)n+=v}return n}
-function cartBadge(){let n=0;try{n=cartCount(JSON.parse(localStorage.getItem('cconnect_cart_v1'))||{})}catch(e){}const el=document.getElementById('cartCount');if(el){el.textContent=n;el.setAttribute('aria-label',n+' item'+(n===1?'':'s')+' in cart')}return n}
+// v1.23: configured lines (item options / special instructions) live beside the plain cart in cconnect_cart_lines_v1 and count too.
+function linesCount(){try{const a=JSON.parse(localStorage.getItem('cconnect_cart_lines_v1'));if(!Array.isArray(a))return 0;return a.reduce((t,l)=>{const v=Math.floor(Number(l&&l.qty));return t+(Number.isFinite(v)&&v>0?Math.min(99,v):0)},0)}catch(e){return 0}}
+function cartBadge(){let n=0;try{n=cartCount(JSON.parse(localStorage.getItem('cconnect_cart_v1'))||{})}catch(e){}n+=linesCount();const el=document.getElementById('cartCount');if(el){el.textContent=n;el.setAttribute('aria-label',n+' item'+(n===1?'':'s')+' in cart')}return n}
 
 const CART_KEY='cconnect_cart_v1',CART_OWNER='cconnect_cart_owner',CART_DIRTY='cconnect_cart_dirty',CART_SNAP='cconnect_cart_snap',CART_MERGE='cconnect_cart_merge';
 function cartRaw(){try{const c=JSON.parse(localStorage.getItem(CART_KEY));return c&&typeof c==='object'&&!Array.isArray(c)?c:{}}catch(e){return{}}}
@@ -148,9 +150,11 @@ const cart={
  async flush(sb){if(this._flushQ)return this._flushQ;this._flushQ=this._flushDo(sb).finally(()=>{this._flushQ=null});return this._flushQ},
  async _flushDo(sb){
   clearTimeout(this._t);this._t=null;
-  const dirty=this._dirty();if(!dirty)return this.getLocal();
+  const dirty=this._dirty();if(!dirty&&!this._linesDirty())return this.getLocal();
   sb=sb||await client();const u=sb&&await getUser();
-  if(!u){this._clearDirty();return this.getLocal()}
+  if(!u){this._clearDirty();this._linesDirty(false);return this.getLocal()}
+  try{await this._linesFlush(sb)}catch(e){}
+  if(!dirty)return this.getLocal();
   const local=this.getLocal();let r=null;
   try{
    if(this._wantMerge()){r=await sb.rpc('cart_merge',{p_cart:local});if(!r||r.error)return local;this._setMerge(false)}
@@ -165,7 +169,8 @@ const cart={
  async _onLoginDo(sb){
   sb=sb||await client();const u=sb&&await getUser();if(!u)return this.getLocal();
   const owner=this._owner();
-  if(owner&&owner!==u.id){this.setLocal({});this._clearDirty();this._setOwner('');this._setMerge(false);try{localStorage.removeItem(CART_SNAP)}catch(e){}}
+  if(owner&&owner!==u.id){this.setLocal({});this._setLines([]);this._linesDirty(false);this._clearDirty();this._setOwner('');this._setMerge(false);try{localStorage.removeItem(CART_SNAP)}catch(e){}}
+  if(!owner||owner!==u.id){try{await this._linesLogin(sb)}catch(e){}}
   const toMerge=(!owner||owner!==u.id)?this.getLocal():{};
   if(Object.keys(toMerge).length){
    let r;try{r=await sb.rpc('cart_merge',{p_cart:toMerge})}catch(e){r={error:e}}
@@ -177,7 +182,7 @@ const cart={
  async onLogout(sb){
   try{clearTimeout(this._t)}catch(e){}
   try{if(sb)await this.flush(sb)}catch(e){}
-  this.setLocal({});this._clearDirty();this._setOwner('');this._setMerge(false);
+  this.setLocal({});this._setLines([]);this._linesDirty(false);this._clearDirty();this._setOwner('');this._setMerge(false);
   try{localStorage.removeItem(CART_SNAP)}catch(e){}
   cartBadge();
  },
@@ -189,6 +194,7 @@ const cart={
   let r;try{r=await sb.rpc('cart_get')}catch(e){r={error:e}}
   if(!r||r.error){if(this._dirty()||this._wantMerge());else this._markDirty(true);return products?this.prune(products,false):this.getLocal()}
   this.setLocal(cartAsMap(r.data));this._snap(cartAsMap(r.data));this._setOwner(u.id);
+  try{await this._linesSync(sb)}catch(e){}
   return products?this.prune(products,true):this.getLocal();
  },
  prune(products,persist){
@@ -200,11 +206,54 @@ const cart={
   }
   const same=Object.keys(raw).length===Object.keys(next).length&&Object.keys(next).every(k=>raw[k]===next[k]);
   if(!same){this.setLocal(next);if(persist!==false&&this._owner()){this._markDirty(true);this.schedule()}}
+  if(products)this._linesPrune(products);
   cartBadge();return next;
  },
  add(id,q){if(!this.idOk(id))return this.getLocal();const n=this.qtyOf(q);if(!n)return this.getLocal();const c=this.getLocal();c[id]=Math.min(99,(c[id]||0)+n);this.setLocal(c);if(this._owner()){this._markDirty([id]);this.schedule()}return c},
  setQty(id,q){if(!this.idOk(id))return this.getLocal();const c=this.getLocal(),n=this.qtyOf(q);if(!n)delete c[id];else c[id]=n;this.setLocal(c);if(this._owner()){this._markDirty([id]);this.schedule()}return c},
  replace(c){const next=this.setLocal(c);if(this._owner()){this._markDirty(true);this.schedule()}return next},
+ // ---- v1.23 configured lines: [{lid, product_id, qty, selections, note, summary, unit, ok, problem}] ----
+ // Guest: kept in localStorage only. Signed in: the server (account_carts, line RPCs) is the source of truth; this is its cache.
+ // Prices here are only for display. The server prices every line again at checkout.
+ LKEY:'cconnect_cart_lines_v1',LDIRTY:'cconnect_cart_lines_dirty',
+ lines(){try{const a=JSON.parse(localStorage.getItem(this.LKEY));return Array.isArray(a)?a.filter(l=>l&&this.idOk(l.product_id)&&this.qtyOf(l.qty)).map(l=>Object.assign({},l,{qty:this.qtyOf(l.qty)})):[]}catch(e){return[]}},
+ _setLines(a){try{localStorage.setItem(this.LKEY,JSON.stringify((a||[]).slice(0,50)))}catch(e){}cartBadge();return this.lines()},
+ _linesDirty(on){try{if(on===undefined)return localStorage.getItem(this.LDIRTY)==='1';if(on)localStorage.setItem(this.LDIRTY,'1');else localStorage.removeItem(this.LDIRTY)}catch(e){}return false},
+ _lkey(pid,sel,note){return pid+'|'+JSON.stringify((sel||[]).map(x=>[x.option_id,x.placement||'whole']))+'|'+String(note||'').trim()},
+ _fromServer(data){return (Array.isArray(data)?data:[]).filter(x=>x&&x.configured).map(x=>({lid:x.line_id,product_id:x.product_id,qty:x.qty,selections:x.selections||null,note:x.note||'',summary:x.summary||'',unit:x.unit_price_xcd!=null?Number(x.unit_price_xcd):null,ok:x.ok!==false,problem:x.problem||'',name:x.name||''}))},
+ _payload(a){return (a||this.lines()).map(l=>({product_id:l.product_id,qty:l.qty,selections:l.selections||null,note:l.note||null}))},
+ async addLine(l){
+  const q=this.qtyOf(l.qty||1);if(!this.idOk(l.product_id)||!q)return {error:{message:'Choose a quantity'}};
+  if(this._owner()){const sb=await client(),u=sb&&await getUser();
+   if(u){let r;try{r=await sb.rpc('cart_add_line',{p_product:l.product_id,p_qty:q,p_selections:l.selections||null,p_note:l.note||null})}catch(e){r={error:e}}
+    if(r&&!r.error){this._setLines(this._fromServer(r.data));return {data:this.lines()}}
+    if(r&&r.error&&!/Could not find the function|schema cache|Failed to fetch|NetworkError/i.test(r.error.message||''))return {error:r.error}}}
+  const a=this.lines(),k=this._lkey(l.product_id,l.selections,l.note),hit=a.find(x=>this._lkey(x.product_id,x.selections,x.note)===k);
+  if(hit)hit.qty=Math.min(99,hit.qty+q);else a.push({lid:'local-'+uuid(),product_id:l.product_id,qty:q,selections:l.selections||null,note:l.note||'',summary:l.summary||'',unit:l.unit!=null?Number(l.unit):null,ok:true,problem:'',name:l.name||''});
+  this._setLines(a);if(this._owner()){this._linesDirty(true);this.schedule()}return {data:this.lines()}},
+ async updateLine(lid,q,sel,note,meta){
+  const a=this.lines(),i=a.findIndex(x=>x.lid===lid);if(i<0)return {error:{message:'That cart line is no longer there'}};
+  const reconf=sel!==undefined;q=Math.max(0,Math.min(99,Math.floor(Number(q))||0));
+  if(this._owner()&&!String(lid).startsWith('local-')){const sb=await client(),u=sb&&await getUser();
+   if(u){let r;try{r=await sb.rpc('cart_update_line',{p_line:lid,p_qty:q,p_selections:reconf?(sel||null):null,p_note:reconf?(note||null):null,p_reconfigure:reconf})}catch(e){r={error:e}}
+    if(r&&!r.error){this._setLines(this._fromServer(r.data));return {data:this.lines()}}
+    if(r&&r.error&&!/Could not find the function|schema cache|Failed to fetch|NetworkError/i.test(r.error.message||''))return {error:r.error}}}
+  if(!q)a.splice(i,1);else{a[i].qty=q;if(reconf){a[i].selections=sel||null;a[i].note=note||'';if(meta){a[i].summary=meta.summary||'';a[i].unit=meta.unit!=null?Number(meta.unit):null}a[i].ok=true;a[i].problem=''}}
+  this._setLines(a);if(this._owner()){this._linesDirty(true);this.schedule()}return {data:this.lines()}},
+ async removeLines(lids){
+  lids=(lids||[]).filter(Boolean);if(!lids.length)return this.lines();
+  this._setLines(this.lines().filter(x=>!lids.includes(x.lid)));
+  const srv=lids.filter(x=>!String(x).startsWith('local-'));
+  if(this._owner()&&srv.length){const sb=await client(),u=sb&&await getUser();
+   if(u){let r;try{r=await sb.rpc('cart_remove_lines',{p_lines:srv})}catch(e){r={error:e}}
+    if(r&&!r.error)this._setLines(this._fromServer(r.data));else{this._linesDirty(true);this.schedule()}}}
+  return this.lines()},
+ async _linesFlush(sb){if(!this._linesDirty())return;let r;try{r=await sb.rpc('cart_replace_lines',{p_lines:this._payload()})}catch(e){r={error:e}}if(r&&!r.error){this._linesDirty(false);this._setLines(this._fromServer(r.data))}},
+ async _linesLogin(sb){const a=this.lines();let r;
+  try{r=a.length?await sb.rpc('cart_merge_lines',{p_lines:this._payload(a)}):await sb.rpc('cart_lines')}catch(e){r={error:e}}
+  if(r&&!r.error){this._linesDirty(false);this._setLines(this._fromServer(r.data))}else if(a.length)this._linesDirty(true)},
+ async _linesSync(sb){if(this._linesDirty())await this._linesFlush(sb);if(this._linesDirty())return;let r;try{r=await sb.rpc('cart_lines')}catch(e){r={error:e}}if(r&&!r.error)this._setLines(this._fromServer(r.data))},
+ _linesPrune(products){const ok=new Set((products||[]).map(p=>p&&p.id));const a=this.lines(),b=a.filter(l=>ok.has(l.product_id));if(b.length!==a.length){this._setLines(b);if(this._owner()){this._linesDirty(true);this.schedule()}}return b},
  async removeMany(ids){
   const c=this.getLocal();(ids||[]).forEach(id=>delete c[id]);this.setLocal(c);
   const sb=await client(),u=sb&&await getUser();
@@ -263,14 +312,14 @@ function layout(){
  document.querySelectorAll('[data-cc-cardnote]').forEach(e=>e.textContent=cardNote());
  const live=configured;
  const out=live?authLinks():'<a href="login.html">Sign in</a>';
- const msg=live?('Preview v1.22.1 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
+ const msg=live?('Preview v1.23 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
  if(!document.querySelector('link[data-cc-fonts]')){const l=document.createElement('link');l.rel='stylesheet';l.dataset.ccFonts='1';l.href='https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap';document.head.appendChild(l)}
  const m=document.querySelector('main');if(m)m.id='main';
  const home=document.body.dataset.page==='home';
  document.body.insertAdjacentHTML('afterbegin','<a class="skip" href="#main">Skip to content</a><div class="banner">'+msg+'</div><header><div class="row"><a class="logo" href="index.html">'+LOGO+'<div>Carriacou <span>Connect</span><small class="slogan">Shop the island, Online</small></div></a><span id="roleChip" class="rolechip rc-guest">Guest</span><nav aria-label="Main"><a class="mktbtn'+(/browse\.html$/.test(location.pathname)||document.body.dataset.page==='browse'?' on" aria-current="page':'')+'" href="browse.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9M5 13v7h14v-7"/></svg>Marketplace</a><a class="cartlink" href="cart.html">Cart<b id="cartCount">0</b></a><span id="bellWrap"></span><button type="button" class="navbtn" id="navBtn" aria-expanded="false" aria-controls="navMore"><span class="nb-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="nb-t">Menu</span></button><div id="navMore" class="navmore"><span id="roleNav"><a href="tiers.html">Plans</a><a href="apply.html">Sell</a></span><span id="authNav">'+out+'</span></div></nav><div class="navscrim" id="navScrim" hidden></div></div></header>');
- navMenu();roleHero();setRole('guest');cartBadge();if(!window.CC_CART_WIRED){window.CC_CART_WIRED=1;addEventListener('storage',e=>{if(!e.key||e.key==='cconnect_cart_v1')cartBadge()});addEventListener('pageshow',cartBadge)}
+ navMenu();roleHero();setRole('guest');cartBadge();if(!window.CC_CART_WIRED){window.CC_CART_WIRED=1;addEventListener('storage',e=>{if(!e.key||e.key==='cconnect_cart_v1'||e.key==='cconnect_cart_lines_v1')cartBadge()});addEventListener('pageshow',cartBadge)}
  const hasBand=document.querySelector('.band');
- document.body.insertAdjacentHTML('beforeend',(hasBand?'':WAVE('#04202c',false).replace('class="wave-sep"','class="wave-sep foot-wave"'))+'<footer><b>Carriacou Connect®</b><br>by Williams’ Tech · Marketplace v1.22.1 preview<br><a href="apply.html">Sell on Carriacou Connect</a> · <a href="vendor-terms.html">Vendor terms (draft)</a><br>Sea, reef, spice and sail: made on Carriacou.</footer>');
+ document.body.insertAdjacentHTML('beforeend',(hasBand?'':WAVE('#04202c',false).replace('class="wave-sep"','class="wave-sep foot-wave"'))+'<footer><b>Carriacou Connect®</b><br>by Williams’ Tech · Marketplace v1.23 preview<br><a href="apply.html">Sell on Carriacou Connect</a> · <a href="vendor-terms.html">Vendor terms (draft)</a><br>Sea, reef, spice and sail: made on Carriacou.</footer>');
  if(live)authNav();
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});window.CC_REVEAL=()=>document.querySelectorAll('.rv:not(.in)').forEach(x=>io.observe(x))}
  else window.CC_REVEAL=()=>document.querySelectorAll('.rv').forEach(x=>x.classList.add('in'));
@@ -331,7 +380,7 @@ const PCOLS='id,vendor_id,name,description,price_xcd,category,image_url,active,f
 // Old orders (before tax_delivery.sql) have no tax_xcd: no tax line is shown for them.
 function orderLines(o){
  const L=[{k:'Subtotal',v:Number(o.subtotal_xcd)||0}];
- if(Number(o.discount_xcd)>0)L.push({k:'Promo discount',v:-Number(o.discount_xcd),kind:'neg'});
+ if(Number(o.discount_xcd)>0)L.push({k:o.discount_source==='deal'?'Deal'+(o.discount_label?': '+o.discount_label:''):'Promo discount'+(o.discount_source==='code'&&o.discount_label?' ('+o.discount_label+')':''),v:-Number(o.discount_xcd),kind:'neg'});
  if(o.fulfilment==='delivery'||Number(o.delivery_fee_xcd)>0)L.push({k:'Delivery fee'+(o.delivery_area?' ('+o.delivery_area+')':''),v:Number(o.delivery_fee_xcd)||0});
  if(o.tax_xcd!=null&&Number(o.tax_rate_pct)>0)L.push({k:(o.tax_inclusive?'Includes VAT':'VAT')+' ('+Number(o.tax_rate_pct)+'%)',v:Number(o.tax_xcd)||0,kind:o.tax_inclusive?'info':''});
  L.push({k:'Total',v:Number(o.total_xcd)||0,kind:'total'});return L}
@@ -370,7 +419,9 @@ function orderLines(o){
  window.CC_A2HS={add,sheet,dismiss,install,KEY};
 })();
 
-window.CC={cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
+// v1.23: the chosen options and special instructions of one order line (order_items.options_summary / line_note), for receipts and vendor views
+function optLine(it){if(!it)return '';const s=it.options_summary||it.summary||'',n=it.line_note||it.note||'';return (s?'<span class="oi-opts">'+String(s).split(' · ').map(esc).join('<br>')+'</span>':'')+(n?'<span class="oi-note">Note: '+esc(n)+'</span>':'')}
+window.CC={optLine,linesCount,cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
  xcd:n=>'EC$'+Number(n).toFixed(2)};
 layout();
 })();

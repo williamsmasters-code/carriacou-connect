@@ -72,7 +72,16 @@ function render(el,ctx,info,opts){
   ${gs.length?gs.map(g=>`<section class="sf-sec" id="${anchor(g)}"><h2>${esc(g.name)}</h2><div class="sf-items">${g.items.map(item).join('')}</div></section>`).join(''):'<p class="muted">No items yet.</p>'}
   ${hoursHtml(info.hours)}
   <p class="sf-msg" role="status" hidden></p></div>`;
- el.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{ctx.cart.add(x.dataset.add,1);if(ctx.cart.refreshBadge)ctx.cart.refreshBadge();const m=el.querySelector('.sf-msg');m.hidden=false;m.innerHTML='Added to your cart ('+ctx.cart.count()+' item'+(ctx.cart.count()===1?'':'s')+'). <a href="cart.html">View cart</a>'});
+ const added=()=>{if(ctx.cart.refreshBadge)ctx.cart.refreshBadge();const n=ctx.cart.count()+(C.linesCount?C.linesCount():0),m=el.querySelector('.sf-msg');m.hidden=false;m.innerHTML='Added to your cart ('+n+' item'+(n===1?'':'s')+'). <a href="cart.html">View cart</a>'};
+ let OPT={};   // v1.23: items with options (shop_option_products): Choose opens the configurator, a locked set item adds in one tap
+ el.querySelectorAll('[data-add]').forEach(x=>x.onclick=async()=>{const id=x.dataset.add,o=OPT[id];
+  if(o&&C.opts){if(o.preset_mode==='locked'&&!o.line_note_enabled){x.disabled=true;const p=ctx.products.find(q=>q.id===id)||{id};const r=await C.opts.addPreset(p,1);x.disabled=false;if(r.error){const m=el.querySelector('.sf-msg');m.hidden=false;m.textContent=r.error.message;return}added();return}
+   C.opts.open({productId:id,onDone:added});return}
+  ctx.cart.add(id,1);added()});
+ if(C.opts&&!opts.previewNote&&!blocked&&ctx.sb!==null){(async()=>{try{const sb=ctx.sb||await C.client();OPT=await C.opts.shopInfo(sb,ctx.shop.id);
+  Object.entries(OPT).forEach(([id,o])=>{const b=el.querySelector('[data-add="'+CSS.escape(id)+'"]');if(!b)return;const pe=b.parentNode.querySelector('b');
+   if(!o.orderable){b.disabled=true;b.textContent='Unavailable';b.title='This item cannot be ordered right now';return}
+   b.textContent=o.preset_mode==='locked'?'Add set':'Choose';b.classList.add('sf-choose');const pr=ctx.products.find(q=>q.id===id);if(pe&&o.preset_mode!=='locked')pe.textContent='from '+H.xcd(o.start_price_xcd!=null?o.start_price_xcd:(pr?pr.price:0));else if(pe&&o.start_price_xcd!=null)pe.textContent=H.xcd(o.start_price_xcd)})}catch(e){}})()}
  el.querySelectorAll('img.sf-banner,img.sf-logo').forEach(i=>i.onerror=()=>{if(i.classList.contains('sf-banner'))i.closest('.sf-hero').classList.remove('has-banner');i.remove()});   // broken photo link: just hide it
  el.querySelector('.sf-print').onclick=()=>printMenu(ctx,info,gs,key);
  el.querySelector('.sf-share').onclick=()=>share(el.querySelector('.sf-sharebox'),ctx);

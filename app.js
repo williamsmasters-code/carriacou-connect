@@ -97,13 +97,30 @@ if(DATA.live&&window.CC.configured&&window.CC.reviews){(async()=>{try{const sb=a
 if(DATA.live){try{const sb=await window.CC.client();let r=await sb.from('product_images').select('url,position,photo_label').eq('product_id',p.id).order('position',{ascending:true});
  if(r.error&&/photo_label/.test(r.error.message||''))r=await sb.from('product_images').select('url,position').eq('product_id',p.id).order('position',{ascending:true});
  if(!r.error&&r.data&&r.data.length){const rows=r.data.filter(x=>/^https?:\/\//i.test(x.url));if(rows.length)gallery(rows.map(x=>x.url),rows.map(x=>x.photo_label))}}catch(e){}}
-$('#add').onclick=()=>{const q=Math.max(1,Math.min(99,parseInt($('#qty').value)||1));addCart(p.id,q);$('#msg').innerHTML='Added to cart. <a href="cart.html">View cart</a>'}},
+$('#add').onclick=()=>{const q=Math.max(1,Math.min(99,parseInt($('#qty').value)||1));addCart(p.id,q);$('#msg').innerHTML='Added to cart. <a href="cart.html">View cart</a>'};
+// v1.23 item options: items with choices open the configurator; a locked set-menu item adds in one tap (the server fills in its choices)
+if(p.hasOptions&&DATA.live&&window.CC.opts){const b=$('#add'),ql=$('#qty').closest('label');
+ b.textContent='Choose options';if(ql)ql.hidden=true;
+ window.CC.opts.shopInfo(await window.CC.client(),p.vendorId).then(m=>{const x=m[p.id];if(!x)return;
+  if(!x.orderable){b.disabled=true;b.textContent='Not available right now';$('#msg').textContent='This item cannot be ordered right now.';return}
+  {const pe=document.querySelector('#p .price');if(pe)pe.textContent=(x.preset_mode==='locked'?'':'from ')+xcd(x.start_price_xcd!=null?x.start_price_xcd:p.price)+' XCD'}
+  if(x.preset_mode==='locked'){b.textContent='Add set item';if(ql)ql.hidden=false}});
+ b.onclick=async()=>{const m=await window.CC.opts.shopInfo(await window.CC.client(),p.vendorId),x=m[p.id]||{};
+  if(x.preset_mode==='locked'&&!x.line_note_enabled){const q=Math.max(1,Math.min(99,parseInt($('#qty').value)||1));b.disabled=true;const r=await window.CC.opts.addPreset(p,q);b.disabled=false;$('#msg').innerHTML=r.error?esc(r.error.message):'Added to cart. <a href="cart.html">View cart</a>';return}
+  window.CC.opts.open({productId:p.id,name:p.name,onDone:()=>{$('#msg').innerHTML='Added to cart. <a href="cart.html">View cart</a>'}})}}},
 cart(){const VC=['#0b7285','#7a2e8e','#e8590c','#2f9e44','#c2255c','#1c7ed6'];
-const draw=()=>{if(DATA&&!DATA.loadError)pruneCart(DATA.products);const c=getCart(),ids=Object.keys(c).filter(i=>DATA.products.some(p=>p.id===i));const R=$('#cart');
-if(!ids.length){R.innerHTML=`<section class="cartempty"><div class="ce-art" aria-hidden="true"><svg viewBox="0 0 120 90"><path d="M8 70q26-14 52 0t52 0" stroke="#9fe3dc" stroke-width="4" fill="none"/><path d="M30 26h66l-8 30H40z" fill="#f4b942"/><path d="M22 18h10l10 40h44" stroke="#04202c" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="66" r="5" fill="#04202c"/><circle cx="82" cy="66" r="5" fill="#04202c"/></svg></div><h2>Your cart is empty</h2><p class="muted">Spices, crafts, fresh catch and island services are waiting in the Marketplace.</p><a class="btn" href="browse.html">Browse the Marketplace</a></section>`;return}
+const LN=()=>C()&&C().lines?C().lines().filter(l=>DATA.products.some(p=>p.id===l.product_id)):[];
+const draw=()=>{if(DATA&&!DATA.loadError)pruneCart(DATA.products);const c=getCart(),ids=Object.keys(c).filter(i=>DATA.products.some(p=>p.id===i)),lns=LN();const R=$('#cart');
+if(!ids.length&&!lns.length){R.innerHTML=`<section class="cartempty"><div class="ce-art" aria-hidden="true"><svg viewBox="0 0 120 90"><path d="M8 70q26-14 52 0t52 0" stroke="#9fe3dc" stroke-width="4" fill="none"/><path d="M30 26h66l-8 30H40z" fill="#f4b942"/><path d="M22 18h10l10 40h44" stroke="#04202c" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="66" r="5" fill="#04202c"/><circle cx="82" cy="66" r="5" fill="#04202c"/></svg></div><h2>Your cart is empty</h2><p class="muted">Spices, crafts, fresh catch and island services are waiting in the Marketplace.</p><a class="btn" href="browse.html">Browse the Marketplace</a></section>`;return}
 const groups={};ids.forEach(i=>{const p=DATA.products.find(x=>x.id===i);(groups[p.vendorId]=groups[p.vendorId]||[]).push(p)});
+// v1.23 configured lines (options / special instructions): one row per line id, priced again by the server at checkout
+lns.forEach(l=>{const p=DATA.products.find(x=>x.id===l.product_id);(groups[p.vendorId]=groups[p.vendorId]||[]).push({line:l,p})});
 let sum=0,count=0;const vids=Object.keys(groups);
-const row=p=>{const q=c[p.id],t=p.price*q;sum+=t;count+=q;return `<li class="ci"><a class="ci-img" href="product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${img(p,0,'ci-ph')}</a>
+const lrow=({line:l,p})=>{const q=l.qty,u=l.unit!=null?l.unit:null,t=u!=null?u*q:0;sum+=t;count+=q;return `<li class="ci ci-cfg${l.ok===false?' ci-bad':''}"><a class="ci-img" href="product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${img(p,0,'ci-ph')}</a>
+ <div class="ci-main"><a class="ci-name" href="product.html?id=${p.id}">${esc(p.name)}</a>${window.CC.optLine({summary:l.summary,note:l.note})}<span class="ci-unit">${u!=null?xcd(u)+' each':'Price worked out at checkout'}</span>${l.ok===false?`<span class="ci-prob" role="status">${esc(l.problem||'These choices are no longer available.')} Tap Edit to fix it.</span>`:''}${window.CC.opts?`<button type="button" class="ci-edit" data-ledit="${esc(l.lid)}">Edit</button>`:''}</div>
+ <div class="ci-qty" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-ldec="${esc(l.lid)}" aria-label="One less"${q<=1?' disabled':''}>−</button><input type="number" min="1" max="99" value="${q}" data-lid="${esc(l.lid)}" aria-label="Quantity"><button type="button" data-linc="${esc(l.lid)}" aria-label="One more"${q>=99?' disabled':''}>+</button></div>
+ <b class="ci-tot">${u!=null?xcd(t):'–'}</b><button type="button" class="ci-rm" data-lrm="${esc(l.lid)}" aria-label="Remove ${esc(p.name)}" title="Remove">✕</button></li>`};
+const row=p=>{if(p&&p.line)return lrow(p);const q=c[p.id],t=p.price*q;sum+=t;count+=q;return `<li class="ci"><a class="ci-img" href="product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${img(p,0,'ci-ph')}</a>
  <div class="ci-main"><a class="ci-name" href="product.html?id=${p.id}">${esc(p.name)}</a><span class="ci-unit">${xcd(p.price)} each</span></div>
  <div class="ci-qty" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-dec="${p.id}" aria-label="One less"${q<=1?' disabled':''}>−</button><input type="number" min="1" max="99" value="${q}" data-id="${p.id}" aria-label="Quantity"><button type="button" data-inc="${p.id}" aria-label="One more"${q>=99?' disabled':''}>+</button></div>
  <b class="ci-tot">${xcd(t)}</b><button type="button" class="ci-rm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove">✕</button></li>`};
@@ -118,8 +135,15 @@ R.querySelectorAll('input[data-id]').forEach(e=>e.onchange=()=>set(e.dataset.id,
 R.querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>set(b.dataset.inc,(getCart()[b.dataset.inc]||1)+1));
 R.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>set(b.dataset.dec,(getCart()[b.dataset.dec]||1)-1));
 R.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const c=getCart();delete c[b.dataset.rm];saveCart(c);draw()});
+const lq=(lid,q)=>{const r=C().updateLine(lid,Math.max(1,Math.min(99,q)));r.then(x=>{if(x&&x.error)alert(x.error.message);draw();const f=document.querySelector(`input[data-lid="${lid}"]`);if(f)f.focus()})};
+const lcur=lid=>(C().lines().find(x=>x.lid===lid)||{qty:1}).qty;
+R.querySelectorAll('input[data-lid]').forEach(e=>e.onchange=()=>lq(e.dataset.lid,parseInt(e.value)||1));
+R.querySelectorAll('[data-linc]').forEach(b=>b.onclick=()=>lq(b.dataset.linc,lcur(b.dataset.linc)+1));
+R.querySelectorAll('[data-ldec]').forEach(b=>b.onclick=()=>lq(b.dataset.ldec,lcur(b.dataset.ldec)-1));
+R.querySelectorAll('[data-lrm]').forEach(b=>b.onclick=async()=>{await C().removeLines([b.dataset.lrm]);draw()});
+R.querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>{const l=C().lines().find(x=>x.lid===b.dataset.ledit);if(l)window.CC.opts.open({productId:l.product_id,line:l,onDone:draw})});
 $('#co').onclick=()=>{if(DATA.live){location.href='checkout.html'}else $('#conote').innerHTML='<div class="notice"><strong>Ordering needs accounts, which are not switched on in this preview.</strong><br>In live mode you sign in, place your order for pickup and pay the shop when you collect it. Paying online by card and delivery are coming soon.</div>'}};
-draw();addEventListener('storage',e=>{if(e.key===KEY)draw()})},
+draw();addEventListener('storage',e=>{if(e.key===KEY||e.key==='cconnect_cart_lines_v1')draw()})},
 async checkout(){
 const root=$('#co');
 const payNote='<div class="notice"><strong>Two ways to pay:</strong> pay the shop on pickup, or pay online by credit/debit card (coming soon). <b>Delivery coming soon</b>: every order is pickup for now. Orders placed here earn <b>CC Points</b> (1 point per EC$1) once the shop marks them collected, or when your card payment goes through: rewards, not money.</div>';
@@ -129,12 +153,16 @@ if(!user){location.href='login.html?next=checkout.html';return}
 const sb=await window.CC.client();
 if(DATA&&!DATA.loadError)pruneCart(DATA.products);
 const c=getCart(),ids=Object.keys(c).filter(i=>DATA.products.some(p=>p.id===i));
-if(!ids.length){root.innerHTML='<div class="notice">Your cart is empty. <a href="browse.html">Browse products</a></div>';return}
-const lines=ids.map(i=>({p:DATA.products.find(x=>x.id===i),q:c[i]}));
+const lns=C()&&C().lines?C().lines().filter(l=>DATA.products.some(p=>p.id===l.product_id)):[];
+if(!ids.length&&!lns.length){root.innerHTML='<div class="notice">Your cart is empty. <a href="browse.html">Browse products</a></div>';return}
+const lines=ids.map(i=>({p:DATA.products.find(x=>x.id===i),q:c[i]})).concat(lns.map(l=>({p:DATA.products.find(x=>x.id===l.product_id),q:l.qty,l})));
+// v1.23: a configured line shows its choices; its price is the server's (checkout_quote), the cached one is only a first guess
+const amt=l=>l.l?(l.l.unit!=null?l.l.unit*l.q:0):l.p.price*l.q;
+const lname=l=>`${l.q} × ${esc(l.p.name)}${l.l?window.CC.optLine({summary:l.l.summary,note:l.l.note}):''}`;
 const byV={};lines.forEach(l=>{(byV[l.p.vendorId]=byV[l.p.vendorId]||[]).push(l)});
 let total=0;
-const summary=Object.entries(byV).map(([vid,ls])=>{const sub=ls.reduce((a,l)=>a+l.p.price*l.q,0);total+=sub;
-return `<div class="osum"><h3>${esc(vendor(vid).name)}</h3>${ls.map(l=>`<div class="oline"><span>${l.q} × ${esc(l.p.name)}</span><span>${xcd(l.p.price*l.q)}</span></div>`).join('')}<div class="oline sub"><span>Subtotal</span><span>${xcd(sub)}</span></div></div>`}).join('');
+const summary=Object.entries(byV).map(([vid,ls])=>{const sub=ls.reduce((a,l)=>a+amt(l),0);total+=sub;
+return `<div class="osum"><h3>${esc(vendor(vid).name)}</h3>${ls.map(l=>`<div class="oline"><span>${lname(l)}</span><span>${l.l&&l.l.unit==null?'–':xcd(amt(l))}</span></div>`).join('')}<div class="oline sub"><span>Subtotal</span><span>${xcd(sub)}</span></div></div>`}).join('');
 const nv=Object.keys(byV).length;
 let totalCents=Math.round(total*100),camp=null;
 // v1.20: customers pay shops only on pickup or online by card. The customer wallet is retired (wal stays null) and delivery is paused unless FL.delivery_enabled.
@@ -173,7 +201,7 @@ ${CARD?`<div id="cardbox" hidden>${PG.formHtml()}</div>`:''}</fieldset>
 ${nv>1?`<p class="muted">Your cart has items from ${nv} vendors, so it becomes ${nv} separate orders, one per vendor.</p>`:''}
 <p class="muted">${opts?'Tax is worked out by the server and shown above. They are re-checked when you place the order.':'Prices are re-checked by the server when you place the order.'}</p>${CARD?payNote.replace('(coming soon)','(TEST MODE – no real money)'):payNote}<p><a href="cart.html">Edit cart</a></p></aside></div>`;
 const f=$('#cof'),m=$('#cm');
-const susp=await window.CC.acctStatus(sb);if(susp.suspended){m.className='notice err';m.textContent=susp.message+' You cannot place orders right now.';m.hidden=false;$('#cgo').disabled=true}
+const susp=await window.CC.acctStatus(sb);if(susp.suspended){m.className='notice err';m.textContent=susp.message+' You cannot place orders right now.';m.hidden=false;$('#cgo').disabled=true;$('#cgo').dataset.susp='1'}
 const cleanErr=t=>String(t||'').replace(/^(DELIVERY_PAUSED|CARD_COMING_SOON|WALLET_RETIRED|SHOP_CLOSED):\s*/,'').replace(/^ACCOUNT_SUSPENDED:\s*/,'').replace(/^VENDOR_UNAVAILABLE:\s*/,'Sorry, one of the businesses in your cart is not taking orders right now. Remove its items and try again. ');
 const payWallet=()=>!!wal&&f.pay&&f.pay.value==='wallet';
 const planFrom=()=>{if(!opts)return;Object.keys(byV).forEach(v=>{const r=f.querySelector('input[name="ful_'+v+'"]:checked');plan[v].fulfilment=r?r.value:(opts[v].pickup_enabled?'pickup':'delivery');const sel=f.querySelector('#area_'+v);plan[v].area=sel?sel.value:''})};
@@ -185,14 +213,17 @@ const syncUI=()=>{planFrom();$('#adl').hidden=!anyDel();if(opts)Object.keys(byV)
 let qseq=0;
 let lastQ=null;const renderSummary=q=>{lastQ=q;totalCents=Math.round(Number(q.grand_total_xcd)*100);
  $('#sumbox').innerHTML=q.orders.map(x=>{const ls=lines.filter(l=>l.p.vendorId===x.vendor_id);
-  return `<div class="osum"><h3>${esc(x.vendor_name)} <span class="ft">· ${x.fulfilment==='delivery'?'delivery':'pickup'}</span></h3>${ls.map(l=>`<div class="oline"><span>${l.q} × ${esc(l.p.name)}</span><span>${xcd(l.p.price*l.q)}</span></div>`).join('')}
+  const sl=Array.isArray(x.lines)?x.lines:null;
+  return `<div class="osum"><h3>${esc(x.vendor_name)} <span class="ft">· ${x.fulfilment==='delivery'?'delivery':'pickup'}</span></h3>${sl?sl.map(y=>`<div class="oline${y.ok===false?' bad':''}"><span>${Number(y.qty)} × ${esc(y.name)}${window.CC.optLine({summary:y.configured?y.summary:'',note:y.note})}${y.ok===false?`<span class="qerr">${esc(y.error||'Check this item')}</span>`:''}</span><span>${y.ok===false?'–':xcd(y.line_total_xcd)}</span></div>`).join(''):ls.map(l=>`<div class="oline"><span>${lname(l)}</span><span>${xcd(amt(l))}</span></div>`).join('')}
   <div class="oline sub"><span>Subtotal</span><span>${xcd(x.subtotal_xcd)}</span></div>
-  ${Number(x.discount_xcd)>0?`<div class="oline disc"><span>Promo ${esc(camp&&camp.code||'')}</span><span>- ${xcd(x.discount_xcd)}</span></div>`:''}
+  ${Number(x.discount_xcd)>0?`<div class="oline disc"><span>${x.discount_source==='deal'?'Deal: '+esc(x.discount_label||''):'Promo '+esc(x.discount_label||camp&&camp.code||'')}</span><span>- ${xcd(x.discount_xcd)}</span></div>`:''}
+  ${x.discount_note?`<p class="dnote" role="status">${esc(x.discount_note)} Deals and codes do not add up: you get the better one.</p>`:''}
   ${x.fulfilment==='delivery'?`<div class="oline"><span>Delivery fee${x.delivery_area?' ('+esc(x.delivery_area)+')':''}</span><span>${Number(x.delivery_fee_xcd)?xcd(x.delivery_fee_xcd):'Free'}</span></div>`:''}
   ${Number(x.tax_rate_pct)>0?`<div class="oline${x.tax_inclusive?' info':''}"><span>${x.tax_inclusive?'Includes VAT':'VAT'} (${Number(x.tax_rate_pct)}%)</span><span>${xcd(x.tax_xcd)}</span></div>`:''}
   ${x.error?`<div class="qerr" role="status">${esc(x.error)}</div>`:''}
   <div class="oline vtot"><span>${q.orders.length>1?'Order total':'Total'}</span><span>${xcd(x.total_xcd)}</span></div></div>`}).join('');
- $('#totamt').textContent=xcd(q.grand_total_xcd)+' XCD';syncUI()};
+ $('#totamt').textContent=xcd(q.grand_total_xcd)+' XCD';syncUI();
+ if(Number(q.line_errors)>0){say('Some items in your cart need fixing (marked above). Go back to your cart and tap Edit, or remove them.');$('#cgo').disabled=true}else if(!$('#cgo').dataset.susp){if(m.textContent.startsWith('Some items in your cart need fixing'))say('');$('#cgo').disabled=false}};
 const refreshQuote=async()=>{if(!opts)return;planFrom();const my=++qseq;$('#sumbox').classList.add('qwait');
  const r=await sb.rpc('checkout_quote',{p_cart:cartJson(),p_plan:plan,p_campaign_code:camp?camp.code:null});
  if(my!==qseq)return;$('#sumbox').classList.remove('qwait');
@@ -202,7 +233,7 @@ const refreshQuote=async()=>{if(!opts)return;planFrom();const my=++qseq;$('#sumb
 const sync=()=>{syncUI();refreshQuote()};
 f.addEventListener('change',e=>{const t=e.target||{};if(opts&&((t.name||'').startsWith('ful_')||(t.id||'').startsWith('area_')))sync();else syncUI()});syncUI();
 const say=t=>{m.className='notice err';m.textContent=t;m.hidden=!t};
-const cartJson=()=>lines.map(l=>({product_id:l.p.id,quantity:l.q}));
+const cartJson=()=>lines.map(l=>l.l?Object.assign({product_id:l.p.id,quantity:l.q},l.l.selections?{selections:l.l.selections}:{},l.l.note?{note:l.l.note}:{}):({product_id:l.p.id,quantity:l.q}));
 const setCamp=(c,msg,bad)=>{camp=c;const pm=$('#cpm');pm.className='notice'+(bad?' err':c?' ok':'');pm.textContent=msg||'';pm.hidden=!msg;
  if(opts){refreshQuote();return}
  const disc=c?Number(c.discount_xcd)||0:0;totalCents=Math.round((total-disc)*100);
@@ -239,7 +270,7 @@ f.onsubmit=async e=>{e.preventDefault();say('');planFrom();
  if(r.error&&/Could not find the function|schema cache/.test(r.error.message||'')&&payWay()==='card'){say('Paying online by card is coming soon. Choose pay on pickup for now.');btn.disabled=false;btn.textContent='Place order';return}
  if(r.error){say(typed&&/Could not find the function|schema cache/.test(r.error.message||'')?'Promo codes are not switched on yet. Clear the code to place the order.':cleanErr(r.error.message||'Could not place the order.'));btn.disabled=false;if(/ACCOUNT_SUSPENDED/.test(r.error.message||''))btn.disabled=true;else sync();return}
  if(r.data&&!Array.isArray(r.data)&&r.data.error){say(r.data.error+' Fix or clear the promo code and try again.');btn.disabled=false;sync();return}
- const ordered=Object.keys(getCart());if(C())await C().removeMany(ordered);else saveCart({});
+ const ordered=Object.keys(getCart());if(C()){await C().removeMany(ordered);if(lns.length&&C().removeLines)await C().removeLines(lns.map(l=>l.lid))}else saveCart({});
  try{const up={};if(!prof.phone)up.phone=ph;if(!prof.full_name&&$('#cn').value.trim())up.full_name=$('#cn').value.trim();if(ful==='delivery'&&!prof.address)up.address=ad;if(Object.keys(up).length)await sb.from('profiles').update(up).eq('id',user.id)}catch(e){}
  const os=r.data||[];
  let paidMsg='',payErr='';
@@ -274,10 +305,12 @@ const d=await jsonP;
 if(!window.CC.configured)return d;
 try{
 const sb=await window.CC.client();if(!sb)return d;
-let PC='id,vendor_id,name,description,price_xcd,category,image_url,image_label,featured,created_at';
+let PC='id,vendor_id,name,description,price_xcd,category,image_url,image_label,featured,created_at,has_options';
 const page=async from=>sb.from('products').select(PC).eq('active',true).order('created_at',{ascending:false}).order('id',{ascending:true}).range(from,from+999);
 const vr=await sb.from('vendors').select('id,name,description,location,tier').order('name');let pr=await page(0);
 // v1.20: a missing column grant gives 42501 "permission denied" (the message may not name the column): retry once without image_label
+// v1.23: has_options comes with storefront_options.sql; before it runs (column missing or not granted) read without it
+if(pr.error&&!/image_label/.test(pr.error.message||'')&&(/has_options/.test(pr.error.message||'')||pr.error.code==='42703'||pr.error.code==='42501'||/permission denied/i.test(pr.error.message||''))){PC=PC.replace(',has_options','');pr=await page(0)}
 if(pr.error&&(/image_label/.test(pr.error.message||'')||pr.error.code==='42501'||/permission denied/i.test(pr.error.message||''))){PC=PC.replace(',image_label','');pr=await page(0)}
 if(vr.error||pr.error)throw (vr.error||pr.error);
 // Supabase returns at most 1000 rows per request: read further pages (up to 10,000 products)
@@ -285,7 +318,7 @@ for(let from=1000;pr.data.length===from&&from<10000;from+=1000){const nx=await p
 const cc=Object.fromEntries(d.categories.map(c=>[c.id,c.color]));
 const L=window.CC.TIER_LABEL;
 d.vendors=vr.data.map(v=>({id:v.id,name:v.name,tier:L[v.tier]||'Lite',location:v.location||'',about:v.description||''}));
-d.products=pr.data.map(p=>({id:p.id,vendorId:p.vendor_id,category:p.category,name:p.name,price:Number(p.price_xcd),currency:'XCD',description:p.description||'',featured:!!p.featured,color:cc[p.category]||'#0e7490',imageUrl:/^https?:\/\//i.test(p.image_url||'')?p.image_url:null,imageLabel:p.image_label==='real'?'real':'stock'}));
+d.products=pr.data.map(p=>({id:p.id,vendorId:p.vendor_id,category:p.category,name:p.name,price:Number(p.price_xcd),currency:'XCD',description:p.description||'',featured:!!p.featured,color:cc[p.category]||'#0e7490',imageUrl:/^https?:\/\//i.test(p.image_url||'')?p.image_url:null,imageLabel:p.image_label==='real'?'real':'stock',hasOptions:!!p.has_options}));
 d.live=true;
 }catch(e){console.warn('Supabase unavailable:',e&&e.message||e);
  // v1.20: in live mode never pass the sample catalogue off as real shops. A permission error (or any read error once Supabase is set up) shows a visible error instead.
