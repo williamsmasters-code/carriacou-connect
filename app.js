@@ -125,9 +125,9 @@ const row=p=>{if(p&&p.line)return lrow(p);const q=c[p.id],t=p.price*q;sum+=t;cou
  <div class="ci-qty" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-dec="${p.id}" aria-label="One less"${q<=1?' disabled':''}>−</button><input type="number" min="1" max="99" value="${q}" data-id="${p.id}" aria-label="Quantity"><button type="button" data-inc="${p.id}" aria-label="One more"${q>=99?' disabled':''}>+</button></div>
  <b class="ci-tot">${xcd(t)}</b><button type="button" class="ci-rm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove">✕</button></li>`};
 const body=vids.map((vid,k)=>{const v=vendor(vid);let vs=0;const items=groups[vid].map(p=>{const before=sum;const h=row(p);vs+=sum-before;return h}).join('');
- return `<section class="cgroup" style="--vc:${VC[k%VC.length]}"><div class="cg-head"><span class="cg-dot" aria-hidden="true">${esc((v.name||'?').slice(0,1))}</span><div><a href="vendor.html?id=${esc(vid)}">${esc(v.name)}</a><small>${groups[vid].length} item${groups[vid].length===1?'':'s'} · separate order</small></div><b>${xcd(vs)}</b></div><ul class="cilist">${items}</ul></section>`}).join('');
+ return `<section class="cgroup" data-vid="${esc(vid)}" style="--vc:${VC[k%VC.length]}"><div class="cg-head"><span class="cg-dot" aria-hidden="true">${esc((v.name||'?').slice(0,1))}</span><div><a href="vendor.html?id=${esc(vid)}">${esc(v.name)}</a><small>${groups[vid].length} item${groups[vid].length===1?'':'s'} · separate order</small></div><b>${xcd(vs)}</b></div><ul class="cilist">${items}</ul></section>`}).join('');
 R.innerHTML=`<div class="cartlay"><div class="cartitems">${vids.length>1?`<p class="cg-info">Items from <b>${vids.length} businesses</b>: checkout places one order with each.</p>`:''}${body}</div>
-<aside class="cartsum" aria-label="Order summary"><span class="kicker">Order summary</span><div class="cs-row"><span>Items</span><b>${count}</b></div><div class="cs-row"><span>Businesses</span><b>${vids.length}</b></div><div class="cs-row cs-sub"><span>Subtotal</span><b>${xcd(sum)} <small>XCD</small></b></div>
+<aside class="cartsum" aria-label="Order summary"><span class="kicker">Order summary</span><div class="cs-row"><span>Items</span><b>${count}</b></div><div class="cs-row"><span>Businesses</span><b>${vids.length}</b></div><div class="cs-row cs-sub"><span>Subtotal</span><b>${xcd(sum)} <small>XCD</small></b></div><div id="csdeal"></div>
 <p class="cs-note">🛍️ Pickup only for now: <b>Delivery coming soon</b>. VAT (if the business charges it) is worked out at checkout.</p><p class="cs-note cs-test">💳 Pay the shop on pickup. Paying online by credit/debit card is coming soon.</p><p class="cs-note">⭐ Earn <b>${Math.floor(sum)} CC Points</b> when the shop marks your order collected (1 point per EC$1).</p>
 <button class="btn cs-go" id="co">Checkout →</button><a class="cs-more" href="browse.html">← Continue shopping in the Marketplace</a><div id="conote"></div></aside></div>`;
 const set=(id,q)=>{const c=getCart();c[id]=Math.max(1,Math.min(99,q));saveCart(c);draw();const f=document.querySelector(`input[data-id="${id}"]`);if(f)f.focus()};
@@ -142,7 +142,15 @@ R.querySelectorAll('[data-linc]').forEach(b=>b.onclick=()=>lq(b.dataset.linc,lcu
 R.querySelectorAll('[data-ldec]').forEach(b=>b.onclick=()=>lq(b.dataset.ldec,lcur(b.dataset.ldec)-1));
 R.querySelectorAll('[data-lrm]').forEach(b=>b.onclick=async()=>{await C().removeLines([b.dataset.lrm]);draw()});
 R.querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>{const l=C().lines().find(x=>x.lid===b.dataset.ledit);if(l)window.CC.opts.open({productId:l.product_id,line:l,onDone:draw})});
+dealPreview(ids,c,lns);
 $('#co').onclick=()=>{if(DATA.live){location.href='checkout.html'}else $('#conote').innerHTML='<div class="notice"><strong>Ordering needs accounts, which are not switched on in this preview.</strong><br>In live mode you sign in, place your order for pickup and pay the shop when you collect it. Paying online by card and delivery are coming soon.</div>'}};
+// v1.24 deals (Pizzeria Phase 3): ask the server which shop deals this cart gets (display only: checkout works it out again)
+let dseq=0;const dealPreview=async(ids,c,lns)=>{if(!DATA.live||!window.CC.configured||!(ids.length+lns.length))return;const my=++dseq;
+ let r;try{const sb=await window.CC.client();if(!sb)return;r=await sb.rpc('cart_deal_preview',{p_cart:ids.map(i=>({product_id:i,quantity:c[i]})).concat(lns.map(l=>Object.assign({product_id:l.product_id,quantity:l.qty},l.selections?{selections:l.selections}:{},l.note?{note:l.note}:{})))})}catch(e){return}
+ if(my!==dseq||!r||r.error||!Array.isArray(r.data)||!r.data.length)return;const R=$('#cart');let tot=0;
+ r.data.forEach(d=>{const g=R.querySelector(`.cgroup[data-vid="${window.CSS&&CSS.escape?CSS.escape(d.vendor_id):d.vendor_id}"]`);if(!g)return;tot+=Number(d.amount)||0;
+  g.insertAdjacentHTML('beforeend',`<div class="cg-deal" role="status"><span>🏷️ Deal: ${esc(d.label||'Shop deal')}</span><b>- ${xcd(d.amount)}</b></div>`)});
+ const box=$('#csdeal');if(box&&tot>0)box.innerHTML=`<div class="cs-row cs-deal"><span>Deals</span><b>- ${xcd(tot)}</b></div><p class="cs-note">Deals are applied at checkout. Deals and promo codes don't add up: checkout keeps whichever saves you more.</p>`};
 draw();addEventListener('storage',e=>{if(e.key===KEY||e.key==='cconnect_cart_lines_v1')draw()})},
 async checkout(){
 const root=$('#co');

@@ -1,0 +1,40 @@
+// v1.24 Kitchen view (Storefront templates, Phase 3): one big, easy-to-read ticket per open order (New and Confirmed), with each item's
+// size, crust and toppings split into Whole / Left half / Right half, the customer's notes and the ready time. Orders that came in while
+// the shop was closed sit in a "Waiting for opening" group at the top. View and print only: order status is still changed on the order cards.
+(function(){
+const C=window.CC||(window.CC={});
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tm=d=>d?new Date(d).toLocaleString('en-US',{timeZone:'America/Grenada',weekday:'short',hour:'numeric',minute:'2-digit'})+' AST':'';
+const OPEN=['placed','confirmed'];
+// split one order line's saved choices into the plain list and the pizza halves
+function split(it){const sel=Array.isArray(it.selections)?it.selections:[];const top=[],W=[],L=[],R=[];
+ sel.forEach(s=>{const n=s.option||s.name||'';if(!n)return;
+  if(s.placement==='left')L.push(n);else if(s.placement==='right')R.push(n);
+  else if(sel.some(x=>x.group_id===s.group_id&&(x.placement==='left'||x.placement==='right')))W.push(n);
+  else top.push((s.group?s.group+': ':'')+n)});
+ return {top,W,L,R,has:L.length||R.length}}
+function itemHtml(it){const x=split(it);const plain=!Array.isArray(it.selections)&&it.options_summary;
+ return `<li class="kt-it"><div class="kt-q">${it.quantity}×</div><div><b>${esc(it.product_name)}</b>
+  ${x.top.length?`<ul class="kt-opts">${x.top.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:plain?`<div class="kt-opts">${esc(it.options_summary)}</div>`:''}
+  ${x.has?`<div class="kt-halves">${x.W.length?`<div><span>Whole</span>${x.W.map(esc).join(', ')}</div>`:''}<div class="kt-l"><span>Left half</span>${x.L.map(esc).join(', ')||'—'}</div><div class="kt-r"><span>Right half</span>${x.R.map(esc).join(', ')||'—'}</div></div>`:''}
+  ${it.line_note?`<div class="kt-note">Note: ${esc(it.line_note)}</div>`:''}</div></li>`}
+function ticket(o){const st=(C.SLABEL&&C.SLABEL[o.status])||o.status;
+ return `<article class="kt-t${o.status==='placed'?' new':''}"><div class="kt-th"><b>${esc(o.order_number)}</b><span class="kt-st">${esc(st)}</span></div>
+  <p class="kt-meta">${esc(o.contact_name||'')}${o.fulfilment==='delivery'?' · Delivery':' · Pickup'} · ordered ${esc(tm(o.created_at))}${o.ready_estimate_at?`<br><b>Ready around ${esc(tm(o.ready_estimate_at))}</b>`:''}</p>
+  ${o.discount_source==='deal'&&o.discount_label?`<p class="kt-deal">Deal: ${esc(o.discount_label)}</p>`:''}
+  <ul class="kt-items">${(o.order_items||[]).map(itemHtml).join('')}</ul>
+  ${o.notes?`<div class="kt-note">Order note: ${esc(o.notes)}</div>`:''}</article>`}
+function html(orders){const open=(orders||[]).filter(o=>OPEN.includes(o.status)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ const wait=open.filter(o=>o.placed_while_closed&&o.status==='placed'),now=open.filter(o=>!wait.includes(o));
+ return {open,body:`${wait.length?`<h3 class="kt-h">Waiting for opening (${wait.length})</h3><p class="muted">Placed while the shop was closed. Start these when you open.</p><div class="kt-grid">${wait.map(ticket).join('')}</div>`:''}
+  <h3 class="kt-h">To make (${now.length})</h3>${now.length?`<div class="kt-grid">${now.map(ticket).join('')}</div>`:'<p class="muted">No open orders right now.</p>'}`}}
+function open(orders,o={}){let d=document.getElementById('kt-dlg');if(d)d.remove();
+ d=document.createElement('div');d.id='kt-dlg';d.className='kt-wrap';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Kitchen view');
+ const paint=list=>{const h=html(list);d.innerHTML=`<div class="kt-bar"><h2>Kitchen view</h2><span class="muted">${h.open.length} open order${h.open.length===1?'':'s'} · oldest first</span><span class="kt-sp"></span><button type="button" class="btn ghost" id="kt-print">Print</button><button type="button" class="btn" id="kt-close">Close</button></div><div class="kt-body">${h.body}</div>`;
+  d.querySelector('#kt-close').onclick=close;d.querySelector('#kt-print').onclick=()=>{document.body.classList.add('kt-printing');window.print();setTimeout(()=>document.body.classList.remove('kt-printing'),500)}};
+ const close=()=>{d.remove();document.removeEventListener('keydown',key);if(o.onClose)o.onClose()};
+ const key=e=>{if(e.key==='Escape')close()};
+ paint(orders);document.body.appendChild(d);document.addEventListener('keydown',key);d.querySelector('#kt-close').focus();
+ return {update:paint,close}}
+C.kitchen={open,split,waiting:orders=>(orders||[]).filter(o=>o.placed_while_closed&&o.status==='placed').length};
+})();

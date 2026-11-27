@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.23 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates)
+CARRIACOU CONNECT MARKETPLACE v1.24 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1051,3 +1051,46 @@ v1.23 (26 Nov 2026) - Storefront templates, Phase 2 (item options, cart line ids
 - Version label v1.23 in the banner, footer and service worker (cache bumped; options.js is cached).
 - Tests (outside the repo): test/pgoptions.mjs (Postgres) and test/options_flow.js (browser, 390px
   screenshots in screens/v1_23/).
+
+v1.24 (27 Nov 2026) - Storefront templates, Phase 3 (Pizzeria template and deals)
+- New SQL: supabase/storefront_pizzeria.sql. Run it ONCE, AFTER storefront_options.sql. It is idempotent.
+  If storefront_options.sql is ever run again, run storefront_pizzeria.sql again afterwards: it redefines
+  _opt_price (adds the Sold out today check) and _deal_discount (the real deals engine; the v1.23 version
+  returns nothing).
+- Pizza Builder (Pizzeria shops): a step-by-step builder (pizza.js) on the shop, product and cart pages:
+  Size, Crust, Sauce, Cheese, Toppings, Review. A drawn pizza shows the size, crust, sauce, cheese and each
+  topping on its half (whole, left or right). A topping on one half costs the same as on the whole pizza.
+  The price always comes from the server. Other templates, locked set items, and shops where the new SQL is
+  not installed keep the v1.23 configurator.
+- Studio, Storefront tab, "Pizzeria tools" panel (pizzeria_studio.js), above Item options:
+  - Pizza Builder setup: one button creates Size (Small/Medium/Large), Crust, Sauce, Cheese and Toppings
+    (15 toppings, halves allowed, a price for each size), plus an optional "Build your own pizza" item in a
+    Pizzas section. The vendor then edits prices and names in Item options. Groups that already exist are
+    kept. Running it again adds nothing twice.
+  - Preset pizzas: made from the build-your-own pizza (same groups, base price and section), editable (opens
+    in the builder filled in) or locked (one tap). The From price is worked out by the server. Each preset
+    is one product; option groups never count toward the product limit.
+  - Sold out today for whole items: back by itself at 4 AM Carriacou time (toppings keep the v1.23 chips).
+    Works on every shop, even while the template is paused.
+  - Insights (owner and sub-admins with analytics): top toppings and extras, size mix, half-and-half count,
+    build-your-own versus presets versus regular items, deals used (last 30 days).
+- Deals (every template shop; the panel is called "Deals and specials" on the other templates): combo deals
+  such as "2 large pizzas + 2 drinks for EC$75". Up to 4 parts, each with how many, the items that count and,
+  optionally, the sizes. Extra toppings stay charged unless the vendor ticks "Extras included". Uses per
+  order (default 5), optional start and end dates, on/off switch (deals are switched off, not deleted).
+  No code is needed: checkout applies the deal when the cart has the items. The server picks the deals that
+  save the customer the most, and deals and campaign codes never add up: checkout keeps whichever saves
+  more and says why. Each deal used is recorded in order_discounts.
+- Specials strip: up to 12 items or deals, each with an optional label and dates, shown at the top of the
+  shop page with the running deals. The shop page also shows a "Build your own pizza" card on Pizzerias,
+  and the printed menu lists option prices and deals.
+- Cart: shows the deals the cart gets for each shop (cart_deal_preview, display only) and a "Deals" line in
+  the summary.
+- Vendor orders: a "Waiting for opening" pill on orders placed while the shop was closed
+  (orders.placed_while_closed), and a Kitchen view (kitchen.js): one large ticket per open order, oldest
+  first, with Whole / Left half / Right half lists, notes, ready time and deal; Print button. View only:
+  status is still changed on the order cards.
+- Pickup only, card payments in mock mode, wallet off, as before. No catering deposits.
+- Version label v1.24 in the banner, footer and service worker (cache bumped; pizza.js is cached).
+- Tests (outside the repo): test/pgpizzeria.mjs (Postgres) and test/pizzeria_flow.js (browser, 390px
+  screenshots in screens/v1_24/).

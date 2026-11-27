@@ -969,3 +969,78 @@ body.sf-printing{overflow:hidden}
 .ops-fo{display:flex;align-items:center;gap:.4rem;font-size:.85rem;margin-left:1.8rem}.ops-fo input{width:5rem}
 .ops-preset fieldset{border:1px solid #8aa3ab44;border-radius:10px;margin:.3rem 0;padding:.3rem .6rem}
 @media print{.oi-opts,.oi-note{color:#000;background:none}}
+/* v1.24 Pizzeria (Storefront templates, Phase 3): Pizza Builder, deals strip, kitchen view, Studio tools */
+.pzdlg{width:min(900px,96vw)}
+.pzin{gap:.6rem}
+.pz-steps{list-style:none;margin:0;padding:0 0 .2rem;display:flex;gap:.35rem;overflow-x:auto;scrollbar-width:thin}
+.pz-steps li{flex:none}.pz-steps button{min-height:40px;border:1.5px solid #8aa3ab66;background:#fff;border-radius:99px;padding:.2rem .85rem;font:700 .88rem var(--body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.pz-steps button.ok{border-color:#2f9e44;color:#1f7a33}.pz-steps button.on{background:var(--abyss);border-color:var(--abyss);color:#fff}
+.pz-steps button span{color:var(--coral-d)}.pz-steps button.on span{color:var(--gold)}
+.pz-body{display:grid;grid-template-columns:1fr;gap:.7rem}
+.pz-art{display:flex;justify-content:center;background:radial-gradient(circle at 50% 45%,#fffaf0 0,#f7ecd6 70%);border-radius:16px;padding:.4rem}
+.pz-svg{width:min(190px,52vw);height:auto;display:block}
+.pz-legend{display:none}
+.pz-g{border:1.5px solid #8aa3ab44;border-radius:14px;padding:.6rem .7rem;margin:0}
+.pz-g legend{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem;padding:0 .3rem}.pz-g legend small{flex-basis:100%;color:#4a6670;font-size:.82rem}
+.pz-halfnote{margin:.1rem 0 .5rem;padding:.45rem .6rem;border-radius:10px;background:#f4b94222;font-size:.88rem}
+.pz-opts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.25rem}
+.pz-o label{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:.2rem .4rem;border-radius:10px;cursor:pointer}
+.pz-o.on label{background:#17a2a214}.pz-o.out label{opacity:.55;cursor:not-allowed}.pz-o input{width:1.2rem;height:1.2rem;flex:none;accent-color:var(--sea)}
+.pz-dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;border:1px solid #0003;flex:none;vertical-align:-1px;margin-right:.2rem}
+.pz-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.2rem;font-size:.9rem}
+.pz-phone{background:#04202c08;border-radius:12px;padding:.5rem .7rem}.pz-phone:empty,.pz-phone ul:empty{display:none}
+.pz-review h3{margin:.1rem 0 .4rem}.pz-review .ci-qty{margin-top:.6rem}
+.pz-foot{position:sticky;bottom:0;background:#fff;padding-top:.5rem;border-top:1px solid #10252e14}
+.pz-nav{display:flex;gap:.5rem;margin-left:auto}.pz-nav .btn{min-height:46px}
+@media(min-width:760px){.pz-body{grid-template-columns:300px 1fr;align-items:start}.pz-art{flex-direction:column;align-items:center;position:sticky;top:0}.pz-svg{width:260px}
+ .pz-legend{display:flex;list-style:none;margin:.4rem 0 0;padding:0;flex-direction:column;gap:.2rem;font-size:.86rem;align-self:stretch}.pz-phone{display:none}}
+/* shop page: build-your-own card, deals and specials strip, sold out today */
+.sf-promo:empty{display:none}.sf-promo{display:flex;flex-direction:column;gap:.8rem;margin:.8rem 0}
+.sf-byo{display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-radius:18px;background:linear-gradient(135deg,#fff3e0,#ffe0c2);border:2px solid #f4b942;box-shadow:var(--sh)}
+.sf-byo-art{font-size:2.4rem;flex:none}.sf-byo b{display:block;font-size:1.1rem}.sf-byo small{display:block;color:#5b4636}.sf-byo .btn{margin-left:auto;flex:none}
+@media(max-width:520px){.sf-byo{flex-wrap:wrap}.sf-byo .btn{margin-left:0;width:100%}}
+.sf-deals h2{margin:.2rem 0 .5rem;font-size:1.25rem}
+.sf-strip{display:flex;gap:.7rem;overflow-x:auto;padding:.2rem .1rem .6rem;scroll-snap-type:x mandatory}
+.sf-deal{flex:0 0 min(270px,80vw);scroll-snap-align:start;position:relative;display:flex;flex-direction:column;gap:.25rem;padding:.9rem .9rem .8rem;border-radius:16px;background:#fff;border:2px dashed var(--coral);box-shadow:var(--sh)}
+.sf-deal h3{margin:0;font-size:1.05rem}.sf-deal p{margin:0}.sf-special{border-style:solid;border-color:#f4b942}
+.sf-dtag{align-self:flex-start;background:var(--coral-d);color:#fff;font-size:.72rem;font-weight:800;border-radius:99px;padding:.1rem .55rem;text-transform:uppercase;letter-spacing:.03em}
+.sf-special .sf-dtag{background:#92400e}.sf-dparts{font-weight:600}.sf-dprice b{font-size:1.3rem;color:var(--coral-d)}.sf-dhow{color:#4a6670}.sf-deal .btn{margin-top:auto}
+.sf-out{opacity:.6}.sf-out .sf-add{background:#9ca3af;box-shadow:none}
+/* cart: deals preview */
+.cg-deal{display:flex;justify-content:space-between;gap:.6rem;margin:.5rem .2rem 0;padding:.5rem .7rem;border-radius:12px;background:#ff6b4a14;color:var(--coral-d);font-weight:700}
+.cs-deal b{color:var(--coral-d)}
+/* vendor orders: waiting for opening pill and the kitchen view */
+.pill.waitopen{display:inline-block;background:#fef3c7;color:#92400e;border-radius:99px;padding:.05rem .55rem;font-size:.78rem;font-weight:800}
+.kt-wrap{position:fixed;inset:0;z-index:1000;background:#f3efe6;overflow:auto;display:flex;flex-direction:column}
+.kt-bar{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.7rem 1rem;background:var(--abyss);color:#fff}
+.kt-bar h2{margin:0;font-size:1.3rem;color:#fff}.kt-bar .muted{color:#cfe3e6}.kt-sp{flex:1}.kt-bar .btn.ghost{color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.kt-body{padding:.8rem 1rem 2rem}.kt-h{margin:.6rem 0 .5rem}
+.kt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:.8rem;align-items:start}
+.kt-t{background:#fff;border-radius:14px;border-top:8px solid var(--sea);padding:.7rem .9rem;box-shadow:0 6px 18px -10px #04202c66;font-size:1.05rem}
+.kt-t.new{border-top-color:var(--coral)}.kt-th{display:flex;justify-content:space-between;align-items:center;gap:.5rem}.kt-th b{font-size:1.35rem}
+.kt-st{background:#04202c12;border-radius:99px;padding:.1rem .6rem;font-size:.85rem;font-weight:700}
+.kt-meta{margin:.3rem 0;color:#33505b;font-size:.92rem}.kt-deal{margin:.2rem 0;color:var(--coral-d);font-weight:700;font-size:.92rem}
+.kt-items{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-direction:column;gap:.55rem}
+.kt-it{display:flex;gap:.6rem;border-top:1px dashed #10252e22;padding-top:.5rem}.kt-q{font-weight:800;font-size:1.3rem;min-width:2.2rem}
+.kt-opts{margin:.2rem 0 0;padding-left:1.1rem;font-size:.95rem}
+.kt-halves{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.35rem;font-size:.95rem}.kt-halves>div{background:#04202c0a;border-radius:8px;padding:.3rem .45rem}
+.kt-halves>div:first-child:not(.kt-l){grid-column:1/-1}.kt-halves span{display:block;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#4a6670}
+.kt-note{margin-top:.35rem;padding:.3rem .5rem;border-radius:8px;background:#fef3c7;font-weight:700}
+@media print{body.kt-printing>*:not(#kt-dlg){display:none!important}body.kt-printing #kt-dlg{position:static;background:#fff}body.kt-printing .kt-bar{display:none}body.kt-printing .kt-t{box-shadow:none;border:1px solid #000;break-inside:avoid}}
+/* Studio: Pizzeria tools, deals and specials */
+.pzs .pz-sec{border:1.5px solid #8aa3ab44;border-radius:14px;padding:.5rem .8rem;margin:.5rem 0;background:#fff}
+.pzs .pz-sec>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.pzs .pz-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end}.pzs .pz-row label{flex:1 1 160px;display:flex;flex-direction:column;gap:.2rem}
+.pzs form>label:not(.chk){display:flex;flex-direction:column;gap:.2rem;margin:.4rem 0}.pzs label.chk{display:flex;gap:.45rem;align-items:flex-start;margin:.3rem 0}
+.pzs .pz-slot,.pzs .pz-dg,.pzs .pz-mode{border:1.5px dashed #8aa3ab88;border-radius:12px;padding:.5rem .7rem;margin:.5rem 0}
+.pzs .pz-checks{display:flex;flex-wrap:wrap;gap:.1rem .9rem}.pzs .pz-checks label{margin:.15rem 0}
+.pzs .pz-dopt{display:inline-flex;align-items:center;gap:.3rem;margin:.15rem .8rem .15rem 0}.pzs .pz-dopt select{padding:.2rem .4rem;border-radius:8px}
+.pzs .pz-dlist,.pzs .pz-plist,.pzs .pz-sold,.pzs .pz-spl{list-style:none;margin:.3rem 0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+.pzs .pz-dlist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;padding:.55rem .7rem;border-radius:12px;background:#fff7f2;border:1.5px solid #ff6b4a44}.pzs .pz-dlist li.off{opacity:.65;background:#f3f4f6;border-color:#d1d5db}
+.pzs .pz-dlist p{margin:0;display:flex;gap:.4rem;align-items:center}.pzs .pz-dp{color:var(--coral-d)}
+.pzs .pz-sold li{display:flex;justify-content:space-between;align-items:center;gap:.5rem}.pzs .pz-sold .btn{min-height:40px;padding:.3rem .8rem;font-size:.88rem}
+.pzs .pz-spl li{display:flex;flex-wrap:wrap;gap:.4rem;align-items:flex-end;padding:.5rem;border-radius:12px;background:#f9fafb}.pzs .pz-spl select,.pzs .pz-spl input{max-width:100%}
+.pzs .pz-from{margin:.5rem 0;padding:.5rem .7rem;border-radius:10px;background:#17a2a214}.pzs .pz-from:empty{display:none}
+.pzs .pz-ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem}.pzs .pz-ins h5{margin:.3rem 0}
+/* v1.24: readable deal note and line notes on the dark checkout summary */
+.ordsum .dnote{color:#d3f5dc;background:#2f9e4433}.ordsum .oi-note{color:#fde68a;background:#f4b94226}.ordsum .oi-opts{color:#c3d9df}

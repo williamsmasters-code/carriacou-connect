@@ -1,10 +1,10 @@
-// Carriacou Connect service worker (v1.23). Versioned: change VERSION to roll out an update (old caches are deleted on activate).
+// Carriacou Connect service worker (v1.24). Versioned: change VERSION to roll out an update (old caches are deleted on activate).
 // Caches ONLY the app shell (same-origin HTML/CSS/JS/icons listed below) and an offline page.
 // NEVER caches Supabase, API, auth, realtime, storage or any other cross-origin response, and never any non-GET request:
 // those requests are not intercepted at all, so the browser talks to Supabase directly and live data and sessions stay fresh.
-const VERSION='v1.23';
+const VERSION='v1.24';
 const C='cc-shell-'+VERSION,OFF='./offline.html';
-const SHELL=['./','./index.html','./offline.html','./style.css','./cc.js','./app.js','./options.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/favicon-32.png','./icons/apple-touch-icon.png'];
+const SHELL=['./','./index.html','./offline.html','./style.css','./cc.js','./app.js','./options.js','./pizza.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/favicon-32.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cc-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const isShell=u=>{const base=new URL('./',self.registration.scope).pathname;const p=u.pathname.startsWith(base)?'./'+u.pathname.slice(base.length):null;return p!==null&&SHELL.includes(p)};

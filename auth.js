@@ -273,6 +273,7 @@ async vendordash(){
   if(window.CC.onboarding&&vendor.status==='approved')window.CC.onboarding.mount($('#onbox'),{sb,vendor,me,isOwner,can,TABS,goTab:t=>{showTab(t);const el=document.getElementById(t==='products'?'pform':'tab-'+t);if(el)el.scrollIntoView({block:'start'})},reload:()=>draw()});
   document.querySelectorAll('.dtabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
   const {stPill,fdate,fnice,payText,nextSteps}=window.CC;
+  let ktv=null;
   const drawOrders=()=>{const T=$('#tab-orders');
    const pst=o=>window.CC.offpay?window.CC.offpay.state(o):(o.payment_status||'unpaid');
    const list=olist.filter(o=>(!ofilter||o.status===ofilter)&&(!pfilter||pst(o)===pfilter));const pc=k=>olist.filter(o=>pst(o)===k).length;
@@ -281,8 +282,8 @@ async vendordash(){
    <div class="ofilter" role="group" aria-label="Filter by status"><button data-f="" class="${ofilter===''?'on':''}">All (${olist.length})</button>${Object.keys(window.CC.SLABEL).map(k=>`<button data-f="${k}" class="${ofilter===k?'on':''}">${esc(window.CC.SLABEL[k])} (${cnt(k)})</button>`).join('')}</div>
    <div class="ofilter pfilter" role="group" aria-label="Filter by payment"><span class="muted">Payment:</span><button data-pf="" class="${pfilter===''?'on':''}">Any</button>${[['unpaid','Unpaid'],['partial','Partial'],['paid','Paid']].map(([k,l])=>`<button data-pf="${k}" class="pf-${k} ${pfilter===k?'on':''}">${l} (${pc(k)})</button>`).join('')}</div>
    <div id="omsg" class="notice" hidden role="alert"></div>
-   ${olist.length?`<p class="pdfrow"><button class="btn ghost" id="vsumpdf" type="button">Export these ${list.length} order${list.length===1?'':'s'} (PDF)</button></p>`:''}
-   ${list.length?list.map(o=>`<article class="vorder${o.status==='placed'?' isnew':''}" data-oid="${esc(o.id)}"><div class="ohead"><div><b>${esc(o.order_number)}</b> ${stPill(o.status)} ${window.CC.payPill(o,true)}${o.status==='placed'?' <span class="newtag">NEW</span>':''}<div class="muted">${esc(fdate(o.created_at))} · ${fnice(o)} · ${esc(payText(o))}</div></div><div class="price">${xcd(o.total_xcd)}</div></div>
+   ${olist.length?`<p class="pdfrow">${window.CC.kitchen?`<button class="btn" id="ktopen" type="button">Kitchen view${window.CC.kitchen.waiting(olist)?' · '+window.CC.kitchen.waiting(olist)+' waiting':''}</button> `:''}<button class="btn ghost" id="vsumpdf" type="button">Export these ${list.length} order${list.length===1?'':'s'} (PDF)</button></p>`:''}
+   ${list.length?list.map(o=>`<article class="vorder${o.status==='placed'?' isnew':''}" data-oid="${esc(o.id)}"><div class="ohead"><div><b>${esc(o.order_number)}</b> ${stPill(o.status)} ${window.CC.payPill(o,true)}${o.status==='placed'?' <span class="newtag">NEW</span>':''}${o.placed_while_closed&&o.status==='placed'?' <span class="pill waitopen" title="Placed while the shop was closed">Waiting for opening</span>':''}<div class="muted">${esc(fdate(o.created_at))} · ${fnice(o)} · ${esc(payText(o))}</div></div><div class="price">${xcd(o.total_xcd)}</div></div>
     <ul class="oitems">${(o.order_items||[]).map(i=>`<li>${i.quantity} × ${esc(i.product_name)} <span class="muted">@ ${xcd(i.unit_price_xcd)}</span>${window.CC.optLine?window.CC.optLine(i):''}</li>`).join('')}</ul>
     ${(Number(o.delivery_fee_xcd)>0||Number(o.discount_xcd)>0||(o.tax_xcd!=null&&Number(o.tax_rate_pct)>0))?`<div class="obreak vbreak">${window.CC.orderLines(o).filter(l=>l.kind!=='total').map(l=>`<div class="oline${l.kind==='info'?' info':''}"><span>${esc(l.k)}</span><span>${l.v<0?'- ':''}${xcd(Math.abs(l.v))}</span></div>`).join('')}</div>`:''}
     <div class="info-grid"><div><b>Customer</b><br>${esc(o.contact_name||'(no name)')}<br><a href="tel:${esc((o.contact_phone||'').replace(/[^0-9+]/g,''))}">${esc(o.contact_phone||'')}</a></div>${o.fulfilment==='delivery'?`<div><b>Deliver to</b><br>${esc(o.delivery_address||'')}</div>`:'<div><b>Pickup</b><br>Customer will collect</div>'}</div>
@@ -314,6 +315,7 @@ async vendordash(){
       confirmText:'Refund',busyText:'Refunding…',onConfirm:async w=>{const c=window.CC.toCents(w.querySelector('#crfa').value);if(!c||c<1||c>left)return 'Enter an amount up to '+window.CC.cents(left);
        const r=await PG.refund(sb,o.id,c===left?null:c,w.querySelector('#crfr').value);if(r.error)return r.error.message;got=r.data;return null}});
      if(ok&&got){await draw();tab='orders';showTab('orders');say($('#omsg'),'Refunded '+window.CC.cents(got.refunded_cents)+' to the card for '+got.order_number+(got.test?' (TEST, no real money).':'.'),true)}}});
+   const kb=T.querySelector('#ktopen');if(kb)kb.onclick=()=>{ktv=window.CC.kitchen.open(olist,{onClose:()=>{ktv=null;const k2=$('#ktopen');if(k2)k2.focus()}})};   // v1.24 Kitchen view
    T.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ofilter=b.dataset.f;drawOrders()});
    T.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{pfilter=b.dataset.pf;drawOrders()});
    if(window.CC.offpay)window.CC.offpay.vendorMount(T,list,{sb,can,onChange:async()=>{await draw();tab='orders';showTab('orders')}});
@@ -341,7 +343,7 @@ async vendordash(){
    if(r.error||osig(r.data||[])===lastO){await noteTick();return}
    lastO=osig(r.data||[]);ord=r;olist=r.data||[];newN=olist.filter(o=>o.status==='placed').length;nsum=await window.CC.noteSummary(sb);
    const T=$('#tab-orders'),drafts={};T.querySelectorAll('details.notes').forEach(d=>{const ta=d.querySelector('textarea');if(ta&&ta.value)drafts[d.dataset.oid]=ta.value});
-   const sy=window.scrollY;drawOrders();window.scrollTo(0,sy);
+   const sy=window.scrollY;drawOrders();window.scrollTo(0,sy);if(ktv)ktv.update(olist);
    const ob=document.querySelector('.dtabs button[data-t=orders]');if(ob){const nb=ob.querySelector('.nbadge:not(.note)');if(nb)nb.remove();const tnb=ob.querySelector('#tnb');if(newN&&tnb)tnb.insertAdjacentHTML('beforebegin',` <b class="nbadge" title="New orders">${newN}</b>`)}
    setTimeout(()=>{Object.entries(drafts).forEach(([id,v])=>{const d=T.querySelector('details.notes[data-oid="'+cssq(id)+'"] textarea');if(d){d.value=v;d.dispatchEvent(new Event('input'))}})},60);
    if(hl){const a=T.querySelector('.vorder[data-oid="'+cssq(hl)+'"]');if(a)a.classList.add('flash')}};
