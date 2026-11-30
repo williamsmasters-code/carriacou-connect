@@ -133,7 +133,7 @@ async function printExtras(ctx){
   const pr=await sb.rpc('shop_promos',{p_vendor:ctx.shop.id});
   if(!pr.error&&pr.data&&(pr.data.deals||[]).length)html+=`<section><h2>Deals</h2><table>${pr.data.deals.map(d=>`<tr><td><b>${esc(d.name)}</b><br><small>${esc(partsText(d))}${d.extras_included?'':' · extras charged as usual'}</small></td><td class="sfp-p">${esc(H.xcd(d.price_xcd))}</td></tr>`).join('')}</table></section>`;
   return html}catch(e){return ''}}
-const shopUrl=ctx=>{const u=new URL('vendor.html',location.href);u.searchParams.set('id',ctx.shop.id);return u.href};
+const shopUrl=ctx=>{const u=new URL('vendor.html',location.href);if(ctx.storefront&&!ctx.storefront.is_primary)u.searchParams.set('s',ctx.storefront.slug);else u.searchParams.set('id',ctx.shop.id);return u.href};   // v1.25: extra storefronts share their own address
 let qrP=null;
 const loadQr=()=>{if(window.qrcode)return Promise.resolve();if(qrP)return qrP;qrP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/qrcode.js';s.onload=()=>res();s.onerror=()=>{qrP=null;rej(new Error('QR library missing'))};document.head.appendChild(s)});return qrP};
 async function qrSvg(text,px){

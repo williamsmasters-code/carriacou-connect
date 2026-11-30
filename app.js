@@ -3,6 +3,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const xcd=n=>'EC$'+Number(n).toFixed(2);
 const qs=new URLSearchParams(location.search);
+// v1.25: the storefront a shopper last looked at, per shop (the default pickup location at checkout)
+const sfPick={get(v){try{return (JSON.parse(localStorage.getItem('cc_sf_pick_v1'))||{})[v]||null}catch(e){return null}},set(v,id){try{const m=JSON.parse(localStorage.getItem('cc_sf_pick_v1'))||{};m[v]=id;localStorage.setItem('cc_sf_pick_v1',JSON.stringify(m))}catch(e){}}};
 let DATA;
 // ---- cart: CC.cart (server cart when signed in; localStorage is the guest cart / cache) ----
 const KEY='cconnect_cart_v1';
@@ -59,12 +61,27 @@ let r=DATA.products.filter(p=>(!cs.value||p.category===cs.value)&&(!vs.value||p.
 if(sort==='lo')r.sort((a,b)=>a.price-b.price);if(sort==='hi')r.sort((a,b)=>b.price-a.price);
 $('#count').textContent=r.length+' product(s)';$('#list').innerHTML=r.map(card).join('')||'<p>No products match.</p>'};
 ['input','change'].forEach(e=>document.querySelector('.filters').addEventListener(e,run));run()},
-vendor(){const v=DATA.vendors.find(x=>x.id===qs.get('id'));if(!v){$('#v').innerHTML='<div class="empty"><h3>This business is not available right now</h3><p>It may not be open yet, or it may have paused its shop. <a href="browse.html">Browse the marketplace</a></p></div>';return}
-document.title=v.name+' – Carriacou Connect';
-const ps=DATA.products.filter(p=>p.vendorId===v.id);
-const def=()=>{$('#v').innerHTML=`<span class="kicker">Vendor</span><h1>${esc(v.name)} ${tierBadge(v.tier)}</h1><p>${esc(v.about)}<br><span class="muted">${esc(v.location)}${/,/.test(v.location||'')?'':', Carriacou'} · ${esc(v.tier)} plan · ${ps.length} of ${DATA.tiers[v.tier]??'unlimited'} product slots used</span></p><div class="grid">${ps.map(card).join('')}</div>`};
-const ctx={shop:v,products:ps,cart:{get:getCart,add:addCart,count:()=>Object.values(getCart()).reduce((a,b)=>a+b,0),refreshBadge:badge},helpers:{esc,card,xcd,productUrl:id=>'product.html?id='+encodeURIComponent(id)}};
+vendor(sf){const sslug=(qs.get('s')||'').trim().toLowerCase();
+// v1.25 several storefronts: vendor.html?s=<web address> shows one storefront (its name, location, page type and products).
+if(sslug&&sf===undefined){const na=()=>{$('#v').innerHTML='<div class="empty"><h3>This storefront is not open right now</h3><p>It may be paused, or the link may be old. <a href="browse.html">Browse the marketplace</a></p></div>'};
+ if(!DATA.live||!window.CC.configured){na();return}
+ (async()=>{let r=null;try{const sb=await window.CC.client();const x=await sb.rpc('storefront_public',{p_slug:sslug});r=x.error?null:x.data}catch(e){}if(!r||!DATA.vendors.some(v=>v.id===r.vendor_id)){na();return}this.vendor(r)})();return}
+const v=DATA.vendors.find(x=>x.id===(sf?sf.vendor_id:qs.get('id')));if(!v){$('#v').innerHTML='<div class="empty"><h3>This business is not available right now</h3><p>It may not be open yet, or it may have paused its shop. <a href="browse.html">Browse the marketplace</a></p></div>';return}
+const xsf=sf&&!sf.is_primary?sf:null,shopName=xsf?xsf.name:v.name;window.CC.sfCurrent=sf||null;
+document.title=shopName+' – Carriacou Connect';
+let ps=DATA.products.filter(p=>p.vendorId===v.id);if(sf&&Array.isArray(sf.product_ids)){const keep=new Set(sf.product_ids);ps=ps.filter(p=>keep.has(p.id))}
+if(sf)sfPick.set(v.id,sf.id);
+const def=()=>{$('#v').innerHTML=`<span class="kicker">${xsf?'Storefront of '+esc(v.name):'Vendor'}</span><h1>${esc(shopName)} ${tierBadge(v.tier)}</h1><p>${esc(v.about)}<br><span class="muted">${xsf?esc([xsf.location_name,xsf.address].filter(Boolean).join(', ')||v.location)+' · '+ps.length+' product'+(ps.length===1?'':'s'):`${esc(v.location)}${/,/.test(v.location||'')?'':', Carriacou'} · ${esc(v.tier)} plan · ${ps.length} of ${DATA.tiers[v.tier]??'unlimited'} product slots used`}</span></p><div class="grid">${ps.map(card).join('')}</div>`};
+const ctx={shop:xsf?Object.assign({},v,{name:xsf.name,location:[xsf.location_name,xsf.address].filter(Boolean).join(', ')||v.location}):v,storefront:sf||null,products:ps,cart:{get:getCart,add:addCart,count:()=>Object.values(getCart()).reduce((a,b)=>a+b,0),refreshBadge:badge},helpers:{esc,card,xcd,productUrl:id=>'product.html?id='+encodeURIComponent(id)}};
 if(window.CC.shopLayout)window.CC.shopLayout.render($('#v'),ctx,def);else def();
+// v1.25: a shop with several storefronts shows them as links above the page (the one you are on is marked), with the pickup details.
+if(DATA.live&&window.CC.configured){(async()=>{try{let list=sf?sf.siblings:null,cur=sf;
+ if(!list){const sb=await window.CC.client();if(!sb)return;const r=await sb.rpc('shop_storefronts',{p_vendor_ids:[v.id]});if(r.error||!Array.isArray(r.data)||!r.data[0])return;const all=r.data[0].storefronts||[];list=all;cur=all.find(s=>s.is_primary)||null;if(cur&&all.length>1)sfPick.set(v.id,cur.id)}
+ if(!list||list.length<2||document.getElementById('sfLocBar'))return;
+ const bar=document.createElement('div');bar.className='sf-locbar';bar.id='sfLocBar';bar.setAttribute('role','navigation');bar.setAttribute('aria-label','Storefronts of '+v.name);
+ bar.innerHTML='<div class="sflb-links"><span class="muted">Storefronts:</span>'+list.map(s=>'<a href="vendor.html?s='+encodeURIComponent(s.slug)+'"'+(cur&&s.id===cur.id?' aria-current="page" class="on"':'')+'>'+esc(s.name)+(s.location_name?' <small>'+esc(s.location_name)+'</small>':'')+'</a>').join('')+'</div>'
+  +(cur&&(cur.address||cur.location_name||cur.pickup_note)?'<p class="sflb-here"><b>Pickup here:</b> '+esc([cur.location_name,cur.address].filter(Boolean).join(', '))+(cur.pickup_note?' · '+esc(cur.pickup_note):'')+'</p>':'');
+ const el=$('#v');el.parentNode.insertBefore(bar,el)}catch(e){}})()}
 // v1.24.1: the shop's owner and sub-admins get an Edit storefront button that opens the Storefront tab of their dashboard.
 if(DATA.live&&window.CC.configured){(async()=>{try{const sb=await window.CC.client();if(!sb)return;const s=await sb.auth.getSession();const u=s&&s.data&&s.data.session&&s.data.session.user;if(!u)return;
  let c=null;try{c=JSON.parse(localStorage.getItem('cc_role_v1'))}catch(e){}if(c&&c.uid===u.id&&(c.r==='customer'||c.r==='admin'))return;
@@ -189,11 +206,17 @@ let prof={};try{const r=await sb.from('profiles').select('full_name,phone,addres
 let opts=null;try{const vr=await sb.rpc('vendor_checkout_options',{p_vendor_ids:Object.keys(byV)});if(!vr.error&&Array.isArray(vr.data)&&vr.data.length===Object.keys(byV).length)opts=Object.fromEntries(vr.data.map(x=>[x.vendor_id,x]))}catch(e){}
 if(opts&&!DEL)Object.values(opts).forEach(o=>{o.pickup_enabled=true;o.delivery_enabled=false});
 const plan={};if(opts)Object.keys(byV).forEach(v=>{plan[v]={fulfilment:opts[v].pickup_enabled?'pickup':'delivery',area:''}});
+// v1.25: shops with several storefronts: choose which one the order is for (default: the one last looked at, else the main one)
+let sfo={};if(opts){try{const sr=await sb.rpc('shop_storefronts',{p_vendor_ids:Object.keys(byV)});if(!sr.error&&Array.isArray(sr.data))sr.data.forEach(x=>{if((x.storefronts||[]).length>1)sfo[x.vendor_id]=x.storefronts})}catch(e){}}
+const sfSells=(s,vid)=>!Array.isArray(s.product_ids)||byV[vid].every(l=>s.product_ids.includes(l.p.id));
+const sfNote=s=>s?[[s.location_name,s.address].filter(Boolean).join(', '),s.pickup_note].filter(Boolean).join(' · '):'';
+const sfBlock=vid=>{const L=sfo[vid];if(!L)return '';const ok=L.filter(s=>sfSells(s,vid)),want=sfPick.get(vid),def=(ok.find(s=>s.id===want)||ok.find(s=>s.is_primary)||ok[0]||{}).id;
+ return `<label class="sfpick">Storefront <small>(where you collect it, or where a delivery comes from)</small><select id="sf_${esc(vid)}">${L.map(s=>`<option value="${esc(s.id)}"${s.id===def?' selected':''}${sfSells(s,vid)?'':' disabled'}>${esc(s.name)}${s.location_name?' · '+esc(s.location_name):''}${sfSells(s,vid)?'':' (does not sell everything in your cart)'}</option>`).join('')}</select><small class="muted sfnote" id="sfn_${esc(vid)}">${esc(sfNote(L.find(s=>s.id===def)))}</small></label>`};
 const feeText=o=>{const z=o.delivery_zones||[];let t=o.delivery_model==='zones'&&z.length?'Fee depends on your area (from '+xcd(Math.min(...z.map(a=>Number(a.fee))))+')':(Number(o.delivery_flat_fee)>0?'Delivery fee '+xcd(o.delivery_flat_fee):'No delivery fee set by the vendor');if(o.free_over_xcd!=null)t+=', free on orders of '+xcd(o.free_over_xcd)+' or more';return t};
 const fulBlock=vid=>{const o=opts[vid],both=o.pickup_enabled&&o.delivery_enabled,zs=o.delivery_model==='zones'?(o.delivery_zones||[]):[];
  return `<div class="vful" data-v="${esc(vid)}"><h3>${esc(vendor(vid).name)}</h3>${both?`<label class="chk opt"><input type="radio" name="ful_${esc(vid)}" value="pickup" checked> <span><b>Pickup</b><small>Collect it yourself. Free. Pay on pickup.</small></span></label>
 <label class="chk opt"><input type="radio" name="ful_${esc(vid)}" value="delivery"> <span><b>Delivery</b><small>${esc(feeText(o))}. Pay on delivery.</small></span></label>`:`<p class="muted">${!DEL?'<b>Pickup</b> (free). Collect it from the shop. <span class="soon">Delivery coming soon.</span>':o.pickup_enabled?'This vendor offers <b>pickup only</b> (free).':'This vendor offers <b>delivery only</b>. '+esc(feeText(o))+'. Pay on delivery.'}</p>`}
-<label class="areal" data-area="${esc(vid)}" hidden>Delivery area *<select id="area_${esc(vid)}"><option value="">Choose your area…</option>${zs.map(z=>`<option value="${esc(z.name)}">${esc(z.name)} (${xcd(z.fee)})</option>`).join('')}</select></label></div>`};
+${sfBlock(vid)}<label class="areal" data-area="${esc(vid)}" hidden>Delivery area *<select id="area_${esc(vid)}"><option value="">Choose your area…</option>${zs.map(z=>`<option value="${esc(z.name)}">${esc(z.name)} (${xcd(z.fee)})</option>`).join('')}</select></label></div>`};
 root.innerHTML=`<div class="co-grid"><form id="cof" class="formcard" novalidate>
 ${opts?Object.keys(byV).map(fulBlock).join(''):`<fieldset><legend>How do you want it?</legend>
 <label class="chk opt"><input type="radio" name="ful" value="pickup" checked> <span><b>Pickup</b><small>Collect from the shop.</small></span></label>
@@ -218,9 +241,9 @@ ${nv>1?`<p class="muted">Your cart has items from ${nv} vendors, so it becomes $
 <p class="muted">${opts?'Tax is worked out by the server and shown above. They are re-checked when you place the order.':'Prices are re-checked by the server when you place the order.'}</p>${CARD?payNote.replace('(coming soon)','(TEST MODE – no real money)'):payNote}<p><a href="cart.html">Edit cart</a></p></aside></div>`;
 const f=$('#cof'),m=$('#cm');
 const susp=await window.CC.acctStatus(sb);if(susp.suspended){m.className='notice err';m.textContent=susp.message+' You cannot place orders right now.';m.hidden=false;$('#cgo').disabled=true;$('#cgo').dataset.susp='1'}
-const cleanErr=t=>String(t||'').replace(/^(DELIVERY_PAUSED|CARD_COMING_SOON|WALLET_RETIRED|SHOP_CLOSED):\s*/,'').replace(/^ACCOUNT_SUSPENDED:\s*/,'').replace(/^VENDOR_UNAVAILABLE:\s*/,'Sorry, one of the businesses in your cart is not taking orders right now. Remove its items and try again. ');
+const cleanErr=t=>String(t||'').replace(/^(DELIVERY_PAUSED|CARD_COMING_SOON|WALLET_RETIRED|SHOP_CLOSED|STOREFRONT):\s*/,'').replace(/^ACCOUNT_SUSPENDED:\s*/,'').replace(/^VENDOR_UNAVAILABLE:\s*/,'Sorry, one of the businesses in your cart is not taking orders right now. Remove its items and try again. ');
 const payWallet=()=>!!wal&&f.pay&&f.pay.value==='wallet';
-const planFrom=()=>{if(!opts)return;Object.keys(byV).forEach(v=>{const r=f.querySelector('input[name="ful_'+v+'"]:checked');plan[v].fulfilment=r?r.value:(opts[v].pickup_enabled?'pickup':'delivery');const sel=f.querySelector('#area_'+v);plan[v].area=sel?sel.value:''})};
+const planFrom=()=>{if(!opts)return;Object.keys(byV).forEach(v=>{const r=f.querySelector('input[name="ful_'+v+'"]:checked');plan[v].fulfilment=r?r.value:(opts[v].pickup_enabled?'pickup':'delivery');const sel=f.querySelector('#area_'+v);plan[v].area=sel?sel.value:'';const sp=f.querySelector('#sf_'+v);if(sp&&sp.value)plan[v].storefront_id=sp.value;else delete plan[v].storefront_id})};
 const anyDel=()=>opts?Object.values(plan).some(p=>p.fulfilment==='delivery'):(f.ful&&f.ful.value==='delivery');
 const payWay=()=>{const r=f.querySelector('input[name="pay"]:checked');return r?r.value:'pickup'};
 const syncUI=()=>{planFrom();$('#adl').hidden=!anyDel();if(opts)Object.keys(byV).forEach(v=>{const a=f.querySelector('[data-area="'+v+'"]');if(a)a.hidden=!(plan[v].fulfilment==='delivery'&&opts[v].delivery_model==='zones'&&(opts[v].delivery_zones||[]).length>0)});
@@ -247,6 +270,7 @@ const refreshQuote=async()=>{if(!opts)return;planFrom();const my=++qseq;$('#sumb
  if(r.data.code_error&&camp){camp=null;const pm=$('#cpm');pm.className='notice err';pm.textContent=r.data.code_error;pm.hidden=false}
  renderSummary(r.data)};
 const sync=()=>{syncUI();refreshQuote()};
+f.addEventListener('change',e=>{const t=e.target||{};if((t.id||'').startsWith('sf_')){const vid=t.id.slice(3);sfPick.set(vid,t.value);const n=f.querySelector('#sfn_'+vid);if(n)n.textContent=sfNote((sfo[vid]||[]).find(s=>s.id===t.value))}});
 f.addEventListener('change',e=>{const t=e.target||{};if(opts&&((t.name||'').startsWith('ful_')||(t.id||'').startsWith('area_')))sync();else syncUI()});syncUI();
 const say=t=>{m.className='notice err';m.textContent=t;m.hidden=!t};
 const cartJson=()=>lines.map(l=>l.l?Object.assign({product_id:l.p.id,quantity:l.q},l.l.selections?{selections:l.l.selections}:{},l.l.note?{note:l.l.note}:{}):({product_id:l.p.id,quantity:l.q}));

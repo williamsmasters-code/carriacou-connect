@@ -1,4 +1,4 @@
-// v1.17 shop layout switch. v1.22: a third kind, TEMPLATE (storefront.js), between default and custom.
+// v1.17 shop layout switch. v1.25: extra storefronts (ctx.storefront) use their own page type; custom layouts stay on the main storefront. v1.22: a third kind, TEMPLATE (storefront.js), between default and custom.
 // Public: CC.shopLayout.render(el, ctx, renderDefault) — if the shop is set to a CUSTOM layout, loads
 //   /custom/<slug>/layout.css (optional) and /custom/<slug>/layout.js, then calls the layout's render(el, ctx).
 //   Any problem (no SQL yet, missing file, script error, timeout, render throws) falls back to the default layout.
@@ -18,11 +18,11 @@ async function getLayout(vendorId){
  try{if(!C.configured)return {mode:'default'};const sb=await C.client();if(!sb)return {mode:'default'};
   const r=await sb.rpc('shop_layout',{p_vendor:vendorId});if(r.error||!r.data)return {mode:'default'};return r.data}catch(e){return {mode:'default'}}}
 const TKEY=/^(pizzeria|restaurant|auto_parts|building_supplies|food_store)$/;
-async function renderTemplate(el,ctx,renderDefault,L){
+async function renderTemplate(el,ctx,renderDefault,L,pre){
  try{
   if(!C.storefront)throw new Error('storefront.js is not loaded');
-  const sb=await C.client();const pv=(new URLSearchParams(location.search).get('sfpreview')||'').toLowerCase();
-  const info=await C.storefront.load(sb,ctx.shop.id,!!pv);
+  const pv=pre?'':(new URLSearchParams(location.search).get('sfpreview')||'').toLowerCase();
+  const info=pre||await C.storefront.load(await C.client(),ctx.shop.id,!!pv);
   let key=info&&info.template,note='';
   if(pv&&info&&info.preview){
    if(TKEY.test(pv))key=pv;
@@ -38,6 +38,9 @@ async function renderTemplate(el,ctx,renderDefault,L){
   renderDefault();if(L)window.__layoutFallback=(window.__layoutFallback||0)+1;return {mode:'default',fallback:!!L,error:String(e&&e.message||e)}}
 }
 async function render(el,ctx,renderDefault){
+ // v1.25: an extra storefront (vendor.html?s=…) draws its own page type: a template (data from storefront_public) or the standard page.
+ const SF=ctx.storefront;
+ if(SF&&!SF.is_primary){if(SF.template&&SF.info&&TKEY.test(SF.template))return renderTemplate(el,ctx,renderDefault,{mode:'template'},SF.info);renderDefault();return {mode:'default'}}
  const L=await getLayout(ctx.shop.id);
  if(L.mode==='template')return renderTemplate(el,ctx,renderDefault,L);
  if(L.mode!=='custom'&&new URLSearchParams(location.search).get('sfpreview')&&C.configured)return renderTemplate(el,ctx,renderDefault,null);

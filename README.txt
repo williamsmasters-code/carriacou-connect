@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.24.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access)
+CARRIACOU CONNECT MARKETPLACE v1.25 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1115,3 +1115,44 @@ v1.24.1 (30 Nov 2026) - Quicker access to the Storefront (Multiple storefronts p
   skipped for signed-out visitors and for accounts cached as customer or platform admin.
 - Version label v1.24.1 in the banner, footer and service worker (cache bumped). No new files.
 - Test: ../test/sf_access_flow.js (mocked Supabase, 1366px and 390px screenshots in screens/v1_24_1/).
+
+v1.25 (30 Nov 2026) - Several storefronts (Multiple storefronts plan v2, Phases B and C)
+- SQL: run supabase/storefronts.sql in Supabase AFTER storefront_options.sql and storefront_pizzeria.sql (idempotent, safe to re-run).
+  Re-run it after storefront_templates.sql, storefront_options.sql, storefront_pizzeria.sql or analytics.sql if any of those is
+  ever re-run, because it replaces a few of their functions (listed at the top of the file). Not yet run on the live database.
+- Every shop now has a main storefront (#1). Existing shops are moved in unchanged: same page, same address (vendor.html?id=...),
+  same template. New shops get theirs automatically. The main storefront's name follows the shop name until it is renamed.
+- Tier limits (tier_limits.max_storefronts, checked in the database, not only on screen): Lite, Standard and Plus+ 1, Pro up to 3,
+  Enterprise up to 20. Waiting requests count toward the limit. Dropping to a plan with fewer storefronts: the newest extra
+  storefronts over the limit stay open for 30 days, then close to shoppers until the shop upgrades again (nothing is deleted).
+- Each extra storefront has its own name, web address (vendor.html?s=<address>), location name, address, phone, pickup note and
+  page type: the standard shop page or any template, including the same template as another storefront.
+- Fees (admin settings, Admin Panel > Template requests > Storefront fees): a one-off setup fee per extra storefront, plus the
+  template fee for a template the shop does not have yet, or the cheaper template copy fee for one it already has. The Pro
+  discount applies to the template part. Enterprise: no fees. Both fees start "not set"; such requests can only be approved with
+  Waive fee. Billed like template fees (CC Cash first, the rest invoiced; vendor_bills kind 'setup'); unpaid after 30 days the
+  request is cancelled and any CC Cash taken is returned. Payments stay in mock / test mode.
+- Shop owner (Storefront tab, new panel storefronts.js at the top): list of storefronts with a switcher, "Add a storefront" form
+  with the limit and the fee worked out by the server, cancel a waiting request, pay an invoice from CC Cash, pause / reopen an
+  extra storefront. Owner and sub-admins: details, which products each storefront shows (one shared product list; all products
+  or a chosen list), and on Enterprise the stock count at that location. Staff do not have the Storefront tab.
+- Platform admin (admin_storefronts.js, under the Template requests tab): queue with what each request would bill now,
+  approve (optional note, waive with a reason) or deny (reason required), mark an invoice paid at the office, set the fees.
+- Shoppers: vendor.html?s=<address> shows that storefront (its name, location, page type and products). A shop with several
+  storefronts shows a row of storefront links above its page, with the pickup details of the one you are on.
+- Checkout: for a shop with several storefronts the shopper picks the storefront (default: the one last looked at, else the main
+  one). Storefronts that do not sell everything in the cart are greyed out. The server checks it again (STOREFRONT: messages).
+  The order keeps the storefront's name and address (orders.storefront_id, storefront_name, storefront_address).
+- Stock: one shared stock count per product as before. Enterprise storefronts can keep their own count for chosen products;
+  orders there take from it and a cancelled order puts it back. Products left empty use the shared count.
+- Vendor dashboard Orders tab: a Storefront filter (all storefronts or one, remembered per shop) when a shop has more than one;
+  each order shows its storefront. Staff see all storefronts. Kitchen view follows the filter. The Storefront panel shows the
+  last 30 days of orders and sales for each storefront.
+- Shop-wide for now: opening hours, deals, sections, item options and the template look settings are shared by all storefronts.
+  A shop whose main storefront has no template but an extra storefront does can use the template tools (for example the
+  Pizza Builder setup for a Pizzeria storefront).
+- No HTML or CSS customisation. Phase D (looks per storefront) is not built yet.
+- Version label v1.25 in the banner, footer and service worker (cache bumped). New files: storefronts.js, admin_storefronts.js,
+  supabase/storefronts.sql.
+- Tests: ../test/pgstorefronts.mjs (Postgres), ../test/storefronts_flow.js with mock_storefronts.js (mocked Supabase,
+  1366px and 390px screenshots in screens/v1_25/).
