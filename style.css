@@ -1044,3 +1044,13 @@ body.sf-printing{overflow:hidden}
 .pzs .pz-ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem}.pzs .pz-ins h5{margin:.3rem 0}
 /* v1.24: readable deal note and line notes on the dark checkout summary */
 .ordsum .dnote{color:#d3f5dc;background:#2f9e4433}.ordsum .oi-note{color:#fde68a;background:#f4b94226}.ordsum .oi-opts{color:#c3d9df}
+/* v1.24.1 vendor dashboard: tab row right under the shop header, stuck under the site header; one-line sideways scroll on phones */
+#vtabs-anchor{height:0}
+.dtabs.vtabs{position:sticky;top:var(--hdr-h,3.6rem);z-index:15;background:#fffffff2;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 18px -14px #04202c66}
+@media(max-width:760px){.dtabs.vtabs{flex-wrap:nowrap;overflow-x:auto;border-radius:99px;width:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.dtabs.vtabs::-webkit-scrollbar{display:none}.dtabs.vtabs button{flex:0 0 auto;white-space:nowrap}}
+.ptop{margin:.2rem 0 .4rem}.ptop>#usedline{margin-top:.4rem}
+a.rolechip{text-decoration:none;cursor:pointer}a.rolechip:hover,a.rolechip:focus-visible{background:#ffffff38;border-color:#fff}
+.sf-teambar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;margin:.6rem 0 1rem;padding:.6rem .9rem;border-radius:16px;background:#fff;border:1.5px dashed var(--lagoon,#17a2a2)}
+.sf-teambar span{font-weight:600}.sf-teambar .btn{min-height:40px}
+/* v1.24.1: the extra Storefront item must not push the desktop header onto a third line: slightly tighter nav spacing */
+@media(min-width:901px) and (max-width:1440px){body.has-sf nav{column-gap:.85rem}body.has-sf #authNav{gap:.8rem;margin-left:.5rem}body.has-sf nav>a,body.has-sf #authNav>a:not(.pill){font-size:.92rem}}

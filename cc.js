@@ -271,8 +271,12 @@ window.addEventListener('pagehide',()=>{cart.flush()});
 // v1.8: role identity. body.role-* drives accent colours; header chip names the role; dashboards get a role hero.
 const ROLEUI={guest:{t:'Guest',i:'👋'},customer:{t:'Customer',i:'🛍️'},vendor:{t:'Vendor',i:'🏪'},staff:{t:'Vendor team',i:'🧑‍🍳'},admin:{t:'Admin',i:'🛡️'}};
 const HERO={consumer:{k:'Customer space',t:'My dashboard',s:'Your orders, receipts and wallet in one place.',i:'🛍️'},vendordash:{k:'Vendor studio',t:'Vendor dashboard',s:'Run your shop: products, orders, analytics and team.',i:'🏪'},admin:{k:'Platform control',t:'Platform admin',s:'Plans, vendors, customers and platform settings.',i:'🛡️'}};
-function setRole(r,shop){const b=document.body;b.className=b.className.replace(/\brole-\w+/g,'').trim();b.classList.add('role-'+r);
- const c=document.getElementById('roleChip');if(c){const u=ROLEUI[r]||ROLEUI.guest;c.className='rolechip rc-'+r;c.innerHTML='<i aria-hidden="true">'+u.i+'</i>'+esc(u.t)+(shop?'<small>'+esc(shop)+'</small>':'');c.title='Signed in as '+u.t+(shop?' · '+shop:'')}
+// v1.24.1: sf = link to the Storefront tab (owners and sub-admins only). The vendor badge (role chip) then becomes a link to it.
+function setRole(r,shop,sf){const b=document.body;b.className=b.className.replace(/\brole-\w+/g,'').trim();b.classList.add('role-'+r);
+ let c=document.getElementById('roleChip');
+ if(c&&!!sf!==(c.tagName==='A')){const n=document.createElement(sf?'a':'span');n.id='roleChip';c.replaceWith(n);c=n}
+ if(c&&sf){c.href=sf;c.setAttribute('aria-label','Open your Storefront'+(shop?' ('+shop+')':''))}else if(c)c.removeAttribute('aria-label');
+ if(c){const u=ROLEUI[r]||ROLEUI.guest;c.className='rolechip rc-'+r;c.innerHTML='<i aria-hidden="true">'+u.i+'</i>'+esc(u.t)+(shop?'<small>'+esc(shop)+'</small>':'');c.title='Signed in as '+u.t+(shop?' · '+shop:'')+(sf?' · open your Storefront':'')}
  const h=document.getElementById('roleHero');if(h&&shop&&b.dataset.page==='vendordash'){const s=h.querySelector('.rh-shop');if(s)s.textContent=shop}}
 function roleHero(){const pg=document.body.dataset.page,H=HERO[pg];if(!H)return;const h1=document.querySelector('main>h1');if(!h1)return;
  h1.insertAdjacentHTML('beforebegin','<section class="rolehero rh-'+pg+'" id="roleHero"><div class="rh-ic" aria-hidden="true">'+H.i+'</div><div><span class="rh-k">'+H.k+'</span><h1>'+H.t+'</h1><p>'+H.s+' <b class="rh-shop"></b></p>'+(pg==='consumer'?'<a class="rh-sell" href="apply.html">Have something to sell? Become a vendor →</a>':'')+'</div></section>');h1.remove()}
@@ -312,14 +316,14 @@ function layout(){
  document.querySelectorAll('[data-cc-cardnote]').forEach(e=>e.textContent=cardNote());
  const live=configured;
  const out=live?authLinks():'<a href="login.html">Sign in</a>';
- const msg=live?('Preview v1.24 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
+ const msg=live?('Preview v1.24.1 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
  if(!document.querySelector('link[data-cc-fonts]')){const l=document.createElement('link');l.rel='stylesheet';l.dataset.ccFonts='1';l.href='https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap';document.head.appendChild(l)}
  const m=document.querySelector('main');if(m)m.id='main';
  const home=document.body.dataset.page==='home';
  document.body.insertAdjacentHTML('afterbegin','<a class="skip" href="#main">Skip to content</a><div class="banner">'+msg+'</div><header><div class="row"><a class="logo" href="index.html">'+LOGO+'<div>Carriacou <span>Connect</span><small class="slogan">Shop the island, Online</small></div></a><span id="roleChip" class="rolechip rc-guest">Guest</span><nav aria-label="Main"><a class="mktbtn'+(/browse\.html$/.test(location.pathname)||document.body.dataset.page==='browse'?' on" aria-current="page':'')+'" href="browse.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9M5 13v7h14v-7"/></svg>Marketplace</a><a class="cartlink" href="cart.html">Cart<b id="cartCount">0</b></a><span id="bellWrap"></span><button type="button" class="navbtn" id="navBtn" aria-expanded="false" aria-controls="navMore"><span class="nb-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="nb-t">Menu</span></button><div id="navMore" class="navmore"><span id="roleNav"><a href="tiers.html">Plans</a><a href="apply.html">Sell</a></span><span id="authNav">'+out+'</span></div></nav><div class="navscrim" id="navScrim" hidden></div></div></header>');
  navMenu();roleHero();setRole('guest');cartBadge();if(!window.CC_CART_WIRED){window.CC_CART_WIRED=1;addEventListener('storage',e=>{if(!e.key||e.key==='cconnect_cart_v1'||e.key==='cconnect_cart_lines_v1')cartBadge()});addEventListener('pageshow',cartBadge)}
  const hasBand=document.querySelector('.band');
- document.body.insertAdjacentHTML('beforeend',(hasBand?'':WAVE('#04202c',false).replace('class="wave-sep"','class="wave-sep foot-wave"'))+'<footer><b>Carriacou Connect®</b><br>by Williams’ Tech · Marketplace v1.24 preview<br><a href="apply.html">Sell on Carriacou Connect</a> · <a href="vendor-terms.html">Vendor terms (draft)</a><br>Sea, reef, spice and sail: made on Carriacou.</footer>');
+ document.body.insertAdjacentHTML('beforeend',(hasBand?'':WAVE('#04202c',false).replace('class="wave-sep"','class="wave-sep foot-wave"'))+'<footer><b>Carriacou Connect®</b><br>by Williams’ Tech · Marketplace v1.24.1 preview<br><a href="apply.html">Sell on Carriacou Connect</a> · <a href="vendor-terms.html">Vendor terms (draft)</a><br>Sea, reef, spice and sail: made on Carriacou.</footer>');
  if(live)authNav();
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});window.CC_REVEAL=()=>document.querySelectorAll('.rv:not(.in)').forEach(x=>io.observe(x))}
  else window.CC_REVEAL=()=>document.querySelectorAll('.rv').forEach(x=>x.classList.add('in'));
@@ -349,27 +353,34 @@ const POINTS_NOTE='CC Points are rewards, not money. You earn them only on order
 // v1.8.1: role-specific nav. Last role cached (cc_role_v1) and painted at once to avoid a Guest flash, then verified.
 const RKEY='cc_role_v1';
 const DASH={customer:['dashboard-consumer.html','My orders'],vendor:['dashboard-vendor.html','Vendor studio'],staff:['dashboard-vendor.html','Team studio'],admin:['admin.html','Admin']};
-function paintNav(r,shop){const el=document.getElementById('authNav'),rn=document.getElementById('roleNav');if(!el)return;
- setRole(r,shop);
+// v1.24.1: sf (optional) = the Storefront link for shop owners and sub-admins: a Storefront item in the nav and on the vendor badge.
+const SF_TAB='dashboard-vendor.html#storefront';
+function paintNav(r,shop,sf){const el=document.getElementById('authNav'),rn=document.getElementById('roleNav');if(!el)return;
+ if(r!=='vendor'&&r!=='staff')sf='';
+ document.body.classList.toggle('has-sf',!!sf);
+ setRole(r,shop,sf);
  if(r==='guest'){const bw=document.getElementById('bellWrap');if(bw)bw.innerHTML='';if(rn)rn.innerHTML='<a href="tiers.html">Plans</a><a href="apply.html">Sell</a>';el.innerHTML=authLinks();return}
  if(rn)rn.innerHTML=r==='vendor'?'<a href="tiers.html">Plans</a>':'';
  const d=DASH[r],here=location.pathname.split('/').pop()===d[0];
  const bw=document.getElementById('bellWrap');if(bw&&!document.getElementById('ccBell'))bw.innerHTML='<span id="ccBell" class="bellslot"></span>';
- el.innerHTML='<a class="dashlink'+(here?' on':'')+'" href="'+d[0]+'">'+d[1]+'</a>'+(r==='admin'||r==='staff'?'<a href="dashboard-consumer.html">My orders</a>':'')+(r==='vendor'?'<a href="funds.html">CC Cash</a>':'<a href="rewards.html">Rewards</a>'+(r==='admin'||r==='staff'?'':'<a href="store.html">Points Store</a>'))+'<a href="account.html">Account</a><a class="pill" href="#" id="logoutLink">Log out</a>'}
+ const sfHere=!!sf&&here&&location.hash==='#storefront';
+ el.innerHTML='<a class="dashlink'+(here&&!sfHere?' on':'')+'" href="'+d[0]+'">'+d[1]+'</a>'+(sf?'<a class="sflink'+(sfHere?' on':'')+'" id="sfNavLink" href="'+esc(sf)+'">Storefront</a>':'')+(r==='admin'||r==='staff'?'<a href="dashboard-consumer.html">My orders</a>':'')+(r==='vendor'?'<a href="funds.html">CC Cash</a>':'<a href="rewards.html">Rewards</a>'+(r==='admin'||r==='staff'?'':'<a href="store.html">Points Store</a>'))+'<a href="account.html">Account</a><a class="pill" href="#" id="logoutLink">Log out</a>'}
 document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('#logoutLink');if(!a)return;e.preventDefault();try{localStorage.removeItem(RKEY)}catch(x){}const sb=await client();try{if(window.CC&&window.CC.cart)await window.CC.cart.onLogout(sb)}catch(x){}if(sb)await sb.auth.signOut();location.href='index.html'});
 async function authNav(){
  let cached=null;try{cached=JSON.parse(localStorage.getItem(RKEY))}catch(e){}
- if(cached&&DASH[cached.r])paintNav(cached.r,cached.shop||'');
+ if(cached&&DASH[cached.r])paintNav(cached.r,cached.shop||'',cached.sf||'');
  const sb=await client();if(!sb)return;
  const render=async user=>{
   if(!user){try{localStorage.removeItem(RKEY)}catch(e){}try{if(cart._owner())await cart.onLogout(sb)}catch(e){}paintNav('guest');return}
-  let role='consumer',team=false;try{const {data}=await sb.from('profiles').select('role').eq('id',user.id).maybeSingle();if(data)role=data.role}catch(e){}
-  if(role!=='vendor'&&role!=='admin'){try{const r=await sb.rpc('my_vendor_access');team=!r.error&&Array.isArray(r.data)&&r.data.length>0}catch(e){}}
+  let role='consumer',team=false,sf='';try{const {data}=await sb.from('profiles').select('role').eq('id',user.id).maybeSingle();if(data)role=data.role}catch(e){}
+  if(role!=='vendor'&&role!=='admin'){try{const r=await sb.rpc('my_vendor_access');team=!r.error&&Array.isArray(r.data)&&r.data.length>0;
+   // v1.24.1: a sub-admin gets the Storefront link to the first business where they are an active sub-admin (staff cannot open the Storefront tab)
+   const a=team?r.data.find(x=>x&&x.status==='active'&&(x.role==='subadmin'||x.role==='admin')):null;if(a)sf='dashboard-vendor.html?v='+encodeURIComponent(a.vendor_id)+'#storefront'}catch(e){}}
   suspBanner(sb);
-  let shop='';if(role==='vendor'){try{const v=await sb.from('vendors').select('name').eq('owner_id',user.id).limit(1);if(v.data&&v.data[0])shop=v.data[0].name}catch(e){}}
+  let shop='';if(role==='vendor'){try{const v=await sb.from('vendors').select('name,status').eq('owner_id',user.id).limit(1);if(v.data&&v.data[0]){shop=v.data[0].name;if(!v.data[0].status||['approved','suspended'].includes(v.data[0].status))sf=SF_TAB}}catch(e){}}
   const r=role==='admin'?'admin':role==='vendor'?'vendor':team?'staff':'customer';
-  if(!cached||cached.uid!==user.id||cached.r!==r||(cached.shop||'')!==shop||!document.getElementById('ccBell'))paintNav(r,shop);
-  try{localStorage.setItem(RKEY,JSON.stringify({uid:user.id,r,shop}))}catch(e){}
+  if(!cached||cached.uid!==user.id||cached.r!==r||(cached.shop||'')!==shop||(cached.sf||'')!==sf||!document.getElementById('ccBell'))paintNav(r,shop,sf);
+  try{localStorage.setItem(RKEY,JSON.stringify({uid:user.id,r,shop,sf}))}catch(e){}
   try{await cart.sync(sb)}catch(e){}
   startLive(sb,user)};
  render(await getUser());

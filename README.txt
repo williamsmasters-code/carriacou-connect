@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.24 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals)
+CARRIACOU CONNECT MARKETPLACE v1.24.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1094,3 +1094,24 @@ v1.24 (27 Nov 2026) - Storefront templates, Phase 3 (Pizzeria template and deals
 - Version label v1.24 in the banner, footer and service worker (cache bumped; pizza.js is cached).
 - Tests (outside the repo): test/pgpizzeria.mjs (Postgres) and test/pizzeria_flow.js (browser, 390px
   screenshots in screens/v1_24/).
+
+v1.24.1 (30 Nov 2026) - Quicker access to the Storefront (Multiple storefronts plan, Phase A)
+- No SQL. Nothing to run on Supabase for this release; it only changes the site files.
+- Storefront link: shop owners and sub-admins get a "Storefront" item in the top nav (in the Menu sheet on phones), and the
+  vendor badge (role chip) in the header becomes a link to it. It opens dashboard-vendor.html#storefront (a sub-admin's link
+  carries ?v=<business>). Staff (no Storefront permission), customers and the platform admin do not get it. The link is cached
+  with the role (cc_role_v1.sf) so it paints at once; owners only see it once the business is approved (or suspended).
+- Deep links: dashboard-vendor.html#<tab> (for example #storefront) opens that tab and scrolls the page so the tab row sits right
+  under the site header. Clicking the Storefront link again while it is open just scrolls back to it.
+- Vendor dashboard layout (auth.js): the tab row now comes straight after the shop header (name, plan, CC Cash / Plans buttons,
+  role note) and stays stuck under the site header while scrolling (style .dtabs.vtabs, top = --hdr-h, measured from the header;
+  scroll-padding-top keeps anything scrolled into view clear of the header and tab row). On phones it is one line that scrolls
+  sideways, and the open tab is scrolled into view. The product counter, photos-per-product line, Carriacou Connect notices
+  (stock-photo labels) and the Setup card moved to the top of the Products tab (class .ptop); the team-seat line moved to the top of
+  the Team & plan tab (team.js now mounts into #tab-team-body). Team members without the Products tab still see the notices and
+  Setup card above the tabs. On desktop the nav spacing tightens slightly (body.has-sf) so the extra item does not add a header line.
+- Shop page (vendor.html, app.js): the shop's owner and active sub-admins see an "Edit storefront" bar above the shop, with
+  Edit storefront (opens the Storefront tab for that business) and Vendor dashboard buttons. It uses my_vendor_access; it is
+  skipped for signed-out visitors and for accounts cached as customer or platform admin.
+- Version label v1.24.1 in the banner, footer and service worker (cache bumped). No new files.
+- Test: ../test/sf_access_flow.js (mocked Supabase, 1366px and 390px screenshots in screens/v1_24_1/).

@@ -65,6 +65,14 @@ const ps=DATA.products.filter(p=>p.vendorId===v.id);
 const def=()=>{$('#v').innerHTML=`<span class="kicker">Vendor</span><h1>${esc(v.name)} ${tierBadge(v.tier)}</h1><p>${esc(v.about)}<br><span class="muted">${esc(v.location)}${/,/.test(v.location||'')?'':', Carriacou'} · ${esc(v.tier)} plan · ${ps.length} of ${DATA.tiers[v.tier]??'unlimited'} product slots used</span></p><div class="grid">${ps.map(card).join('')}</div>`};
 const ctx={shop:v,products:ps,cart:{get:getCart,add:addCart,count:()=>Object.values(getCart()).reduce((a,b)=>a+b,0),refreshBadge:badge},helpers:{esc,card,xcd,productUrl:id=>'product.html?id='+encodeURIComponent(id)}};
 if(window.CC.shopLayout)window.CC.shopLayout.render($('#v'),ctx,def);else def();
+// v1.24.1: the shop's owner and sub-admins get an Edit storefront button that opens the Storefront tab of their dashboard.
+if(DATA.live&&window.CC.configured){(async()=>{try{const sb=await window.CC.client();if(!sb)return;const s=await sb.auth.getSession();const u=s&&s.data&&s.data.session&&s.data.session.user;if(!u)return;
+ let c=null;try{c=JSON.parse(localStorage.getItem('cc_role_v1'))}catch(e){}if(c&&c.uid===u.id&&(c.r==='customer'||c.r==='admin'))return;
+ const r=await sb.rpc('my_vendor_access');if(r.error||!Array.isArray(r.data))return;
+ const a=r.data.find(x=>x&&x.vendor_id===v.id&&(x.is_owner||(x.status==='active'&&['admin','subadmin'].includes(x.role))));if(!a||document.getElementById('sfTeamBar'))return;
+ const bar=document.createElement('div');bar.className='sf-teambar';bar.id='sfTeamBar';
+ bar.innerHTML='<span>'+(a.is_owner?'This is your shop.':'You manage this shop.')+'</span><a class="btn sm" id="sfEditBtn" href="dashboard-vendor.html?v='+encodeURIComponent(v.id)+'#storefront">Edit storefront</a><a class="btn ghost sm" href="dashboard-vendor.html?v='+encodeURIComponent(v.id)+'">Vendor dashboard</a>';
+ const el=$('#v');el.parentNode.insertBefore(bar,el)}catch(e){}})()}
 if(DATA.live&&window.CC.configured&&window.CC.reviews){(async()=>{try{const sb=await window.CC.client();let b=document.getElementById('rv-shop');if(!b){b=document.createElement('div');b.id='rv-shop';$('#v').before(b)}await window.CC.reviews.shopMount(b,sb,v.id)}catch(e){}})()}
 if(DATA.live&&window.CC.configured&&window.CC.shopGiftCards){(async()=>{try{const sb=await window.CC.client();let b=document.getElementById('sgc-pub-mount');if(!b){b=document.createElement('div');b.id='sgc-pub-mount';$('#v').after(b)}window.CC.shopGiftCards.maybePublic(b,sb,v.id)}catch(e){}})()}},
 async product(){const p=DATA.products.find(x=>x.id===qs.get('id'));if(!p){$('#p').innerHTML='<p>Product not found.</p>';return}
