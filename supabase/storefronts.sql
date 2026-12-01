@@ -202,9 +202,11 @@ $$;
 revoke all on function public._template_live(uuid) from public, anon, authenticated;
 
 -- does any active storefront of this shop use this template?
+-- always true or false, never unknown: a shop with no template (no layout row, or none live) is not on this template.
+-- (plain "=" to a missing primary template is NULL in SQL, and "NULL or false" is NULL, which "if not ..." would treat as a pass.)
 create or replace function public._shop_has_template(p_vendor uuid, p_key text) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
-  select public._template_live_primary(p_vendor) = p_key
+  select coalesce(public._template_live_primary(p_vendor) = p_key, false)
       or exists (select 1 from public.storefronts s where s.vendor_id = p_vendor and not s.is_primary and s.template_key = p_key and public._sf_active(s));
 $$;
 revoke all on function public._shop_has_template(uuid, text) from public, anon, authenticated;

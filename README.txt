@@ -1228,3 +1228,20 @@ v1.27 (30 Nov 2026) - Restaurant template (Storefront templates plan v8, Phase 4
   New files: restaurant.js, restaurant_studio.js, supabase/storefront_restaurant.sql.
 - Tests: ../test/pgrestaurant.mjs and ../test/pgpizzeria.mjs (Postgres), ../test/restaurant_flow.js and
   ../test/pizzeria_flow.js with mock_restaurant.js (mocked Supabase, 1366px and 390px screenshots in screens/v1_27/).
+
+v1.27.1 (1 Dec 2026) - Tighten the shared template check so it is never unknown
+- SQL: run supabase/storefront_template_check.sql in Supabase AFTER storefront_restaurant.sql (idempotent, safe to re-run). Not yet run live.
+  Re-run dependencies: it redefines _shop_has_template (last set by storefronts.sql). If storefronts.sql is ever run again, run
+  storefront_template_check.sql again after it. storefronts.sql itself now has the same safe helper, so a fresh install is safe;
+  the new file is what existing shops need, because storefronts.sql has already been run on live.
+- The bug: _shop_has_template used "the main storefront's template = this key, or an extra storefront has it". For a shop with no
+  layout row (or no live primary template), "unknown = 'pizzeria'" is unknown in SQL, and "unknown or no" is still unknown.
+  Callers such as "if this is not a Pizzeria shop, refuse" did not refuse when the answer was unknown. A standard shop, or a shop
+  whose only live template was on an extra storefront of a different kind, could be treated as if it had the template (Pizza
+  Builder setup; Restaurant tools and catering before the v1.27 coalesce, which is kept as a second check).
+- The fix: the helper now always answers yes or no. No template, or unknown, means a standard shop: no template tools, menus or
+  template-only order rules. _template_live already returned no template for those shops; its callers already used safe checks
+  (is null / is not null / is distinct from) and did not need a change.
+- Version label v1.27.1 in the banner, footer and service worker (cache bumped). New file: supabase/storefront_template_check.sql.
+- Tests: ../test/pgstorefronts.mjs, ../test/pgpizzeria.mjs and ../test/pgrestaurant.mjs (Postgres, including a check that the old
+  helper is repaired by this file).
