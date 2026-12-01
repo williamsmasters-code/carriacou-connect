@@ -13,6 +13,9 @@ const notOn=m=>/Could not find the function|schema cache|does not exist/i.test(m
 const dShort=d=>d?new Date(d).toLocaleDateString('en-US',{timeZone:TZ,day:'numeric',month:'short',year:'numeric'}):'';
 const toLocal=d=>{if(!d)return '';const x=new Date(d);const p=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(x).reduce((a,q)=>(a[q.type]=q.value,a),{});return `${p.year}-${p.month}-${p.day}T${p.hour==='24'?'00':p.hour}:${p.minute}`};
 const fromLocal=v=>v?v+':00-04:00':null;   // Carriacou time (AST, no daylight saving)
+// v1.27 half-and-half topping prices (one setting per group that allows halves; the server applies it to every order)
+const HM={full:'Full price',half:'Half price',paired:'Paired halves',custom:'Your own half prices'};
+const hmText=g=>g.half_mode==='paired'?`Paired halves · ${g.half_pair_rule==='lesser'?'lesser':'greater'} price · unpaired half at ${g.half_unpaired==='full'?'full':'half'} price`:HM[g.half_mode||'full'];
 const partsText=d=>(d.slots||[]).map(s=>s.qty+' × '+s.label).join(' + ');
 async function mount(el,o){
  const {sb,vendor}=o;const pizzeria=o.templateKey==='pizzeria';const canAn=!!(o.can&&o.can('analytics'));
@@ -36,6 +39,33 @@ async function mount(el,o){
   ${ed(S)?`<form id="pz-start" class="pz-row"><label>Base price of the pizza (EC$)<input id="pz-base" type="number" min="0" max="10000" step="0.01" value="20" inputmode="decimal"></label>
    <label class="chk"><input type="checkbox" id="pz-mk" checked> Also add a "Build your own pizza" item in a Pizzas section (one product on your plan; option groups never count)</label>
    <button class="btn" type="submit">${hasBuilder()?'Add any missing pizza groups':'Set up the Pizza Builder'}</button></form>`:'<p class="muted">Only the shop owner or a sub-admin can change this, while the template is live.</p>'}</details>`;
+
+ // ---------- v1.27 Half-and-half prices ----------
+ let hEd={};
+ const halfGroups=()=>groupsOf().filter(g=>g.allow_half);
+ const wholeP=(g,x)=>{if(g.price_mode!=='per_size')return Number(x.price_xcd);const v=Object.values(x.size_prices||{}).map(Number);return v.length?Math.max(...v):Number(x.price_xcd)};
+ const halfExample=(g,h)=>{const ts=g.options.filter(x=>x.active).slice().sort((a,b)=>wholeP(g,a)-wholeP(g,b));if(ts.length<2)return '';
+  const a=ts[0],b=ts[ts.length-1],pa=wholeP(g,a),pb=wholeP(g,b),r2=n=>Math.round(n*100)/100;
+  const hv=x=>{const p=wholeP(g,x);if(h.mode==='full')return p;if(h.mode==='half')return r2(p/2);const c=h.custom[x.id];return c!==''&&c!=null&&!isNaN(+c)?+c:r2(p/2)};
+  const t=h.mode==='paired'?(h.pair_rule==='lesser'?Math.min(pa,pb):Math.max(pa,pb)):hv(a)+hv(b);
+  return `<p class="pz-hex" role="note">Example${g.price_mode==='per_size'?' (largest size)':''}: <b>${esc(a.name)}</b> on the left (${xcd(pa)} whole) + <b>${esc(b.name)}</b> on the right (${xcd(pb)} whole) = <b>${xcd(t)}</b> for the two halves${h.mode==='paired'?' (charged as one topping)':''}.</p>`};
+ const halfHtml=()=>!pizzeria||!halfGroups().length?'':`<details class="pz-sec" id="pz-half"><summary><b>Half-and-half prices</b> ${halfGroups().map(g=>`<span class="sfs-pill ok">${esc(g.name)}: ${esc(HM[g.half_mode||'full'])}</span>`).join(' ')}</summary>
+  <p>Choose what a topping costs when a customer puts it on only one half of the pizza. The same rule is used for the price in the Pizza Builder and for the order total.</p>
+  ${halfGroups().map(g=>{const h=hEd[g.id]||(hEd[g.id]={mode:g.half_mode||'full',pair_rule:g.half_pair_rule||'greater',unpaired:g.half_unpaired||'half',custom:Object.fromEntries(g.options.map(x=>[x.id,x.half_price_xcd==null?'':String(x.half_price_xcd)]))});
+   const dis=ed(S)?'':' disabled';
+   return `<form class="pz-hf" data-hg="${esc(g.id)}"><fieldset${dis}><legend><b>${esc(g.name)}</b> <small class="muted">now: ${esc(hmText(g))}</small></legend>
+   ${[['full','Full price per half','A topping on one half costs the same as on the whole pizza (how it worked before; the default).'],
+      ['half','Half price per half','A topping on one half costs half its price (rounded to the cent).'],
+      ['paired','Paired halves','A left-half topping and a right-half topping are charged as one topping.'],
+      ['custom','Your own half price for each topping','Type a half price for any topping; blank means half its price.']].map(([k,t,d])=>`<label class="pz-hm"><input type="radio" name="hm_${esc(g.id)}" value="${k}"${h.mode===k?' checked':''}> <b>${t}</b><small>${d}</small></label>`).join('')}
+   ${h.mode==='paired'?`<div class="pz-row"><label>Charge the pair at the<select data-hpr><option value="greater"${h.pair_rule==='greater'?' selected':''}>greater (dearer) of the two prices</option><option value="lesser"${h.pair_rule==='lesser'?' selected':''}>lesser (cheaper) of the two prices</option></select></label>
+     <label>A half with no partner costs<select data-hun><option value="half"${h.unpaired==='half'?' selected':''}>half its price</option><option value="full"${h.unpaired==='full'?' selected':''}>its full price</option></select></label></div>
+     <p class="muted small">Pairs are made dearest left with dearest right, then the next two, and so on. Two halves on the same side are never a pair.</p>`:''}
+   ${h.mode==='custom'?`<table class="pz-ht"><thead><tr><th scope="col">Topping</th><th scope="col">Whole</th><th scope="col">Half price (EC$)</th></tr></thead><tbody>${g.options.filter(x=>x.active).map(x=>{const w=wholeP(g,x);
+     return `<tr><th scope="row">${esc(x.name)}</th><td>${g.price_mode==='per_size'?'up to ':''}${xcd(w)}</td><td><input type="number" min="0" max="10000" step="0.01" inputmode="decimal" data-hc="${esc(x.id)}" value="${esc(h.custom[x.id])}" placeholder="${(Math.round(w*50)/100).toFixed(2)} (half)" aria-label="Half price for ${esc(x.name)}"></td></tr>`}).join('')}</tbody></table>
+     <p class="muted small">The custom half price is the same for every size. Leave a box blank to charge half of that size's price.</p>`:''}
+   ${halfExample(g,h)}
+   ${ed(S)?'<button class="btn" type="submit">Save half-and-half prices</button>':'<p class="muted">Only the shop owner or a sub-admin can change this, while the template is live.</p>'}</fieldset></form>`}).join('')}</details>`;
  // ---------- Preset pizzas ----------
  const presetForm=()=>{if(!pEd)return '';const P=pData;
   return `<form id="pz-pf" class="sfs-box pz-pf"><h4>${pEd.id?'Edit':'New'} preset pizza</h4>
@@ -96,7 +126,7 @@ async function mount(el,o){
   const was=[...el.querySelectorAll('details.pz-sec')].map(x=>x.open);   // keep open sections open after a save
   el.innerHTML=`<h4>${pizzeria?'Pizzeria tools':'Deals and specials'}</h4>${msg?`<div class="notice ${msg.ok?'ok':'err'}" role="status">${esc(msg.t)}</div>`:''}
    ${!S.template_live?'<p class="notice">Deals, presets and the Pizza Builder setup can be changed while your template is live. You can still switch deals off and use the Sold out buttons.</p>':''}
-   ${pizzeria?starterHtml()+presetsHtml()+soldHtml():''}${dealsHtml()}${specHtml()}${insHtml()}`;
+   ${pizzeria?starterHtml()+presetsHtml()+soldHtml():''}${dealsHtml()}${specHtml()}${insHtml()}${halfHtml()}`;
   if(was.length)el.querySelectorAll('details.pz-sec').forEach((x,i)=>{if(was[i])x.open=true});
   msg=null;wire()};
  const priceDefaults=async()=>{if(!pEd)return;const my=++seq;const r=await sb.rpc('price_configured_item',{p_product:pEd.base,p_selections:pEd.sel,p_note:null});if(my!==seq)return;last=r.error?{ok:false,error:r.error.message}:r.data;const f=el.querySelector('.pz-from');if(f)f.innerHTML=last.ok?`From price (worked out by the server): <b>${xcd(last.unit_price_xcd)}</b><br><small>${esc(last.summary||'')}</small>`:`<span class="opterr">${esc(last.error)}</span>`};
@@ -112,6 +142,12 @@ async function mount(el,o){
  const readSpec=()=>{el.querySelectorAll('[data-spi]').forEach(li=>{const x=spec[+li.dataset.spi];if(!x)return;const k=li.querySelector('[data-spk]').value;x.product_id=k.startsWith('p:')?k.slice(2):null;x.deal_id=k.startsWith('d:')?k.slice(2):null;
   x.label=li.querySelector('[data-spl]').value;x.starts_at=fromLocal(li.querySelector('[data-sps]').value);x.ends_at=fromLocal(li.querySelector('[data-spe]').value)})};
  const wire=()=>{
+  el.querySelectorAll('form.pz-hf').forEach(f=>{const gid=f.dataset.hg,h=hEd[gid];
+   const keep=()=>{const m=f.querySelector('[name="hm_'+gid+'"]:checked');if(m)h.mode=m.value;const a=f.querySelector('[data-hpr]');if(a)h.pair_rule=a.value;const b=f.querySelector('[data-hun]');if(b)h.unpaired=b.value;f.querySelectorAll('[data-hc]').forEach(i=>h.custom[i.dataset.hc]=i.value)};
+   f.querySelectorAll('input[type=radio],select').forEach(i=>i.onchange=()=>{keep();draw();const d=el.querySelector('#pz-half');if(d)d.open=true;const r=el.querySelector('form.pz-hf[data-hg="'+gid+'"] [name="hm_'+gid+'"]:checked');if(r)r.focus()});
+   f.querySelectorAll('[data-hc]').forEach(i=>i.onchange=()=>{keep();const ex=f.querySelector('.pz-hex');const g=halfGroups().find(x=>x.id===gid);if(ex&&g)ex.outerHTML=halfExample(g,h)});
+   f.onsubmit=async e=>{e.preventDefault();keep();const p={mode:h.mode,pair_rule:h.pair_rule,unpaired:h.unpaired};if(h.mode==='custom')p.custom=Object.fromEntries(Object.entries(h.custom).map(([k,v])=>[k,v===''?null:v]));
+    const r=await run(()=>sb.rpc('vendor_option_half_pricing_save',{p_vendor:vendor.id,p_group:gid,p}),'Half-and-half prices saved. The Pizza Builder and checkout use them now.');if(r){delete hEd[gid];draw()}const d=el.querySelector('#pz-half');if(d)d.open=true}});
   const fs=el.querySelector('#pz-start');if(fs)fs.onsubmit=async e=>{e.preventDefault();await run(()=>sb.rpc('vendor_pizza_starter',{p_vendor:vendor.id,p:{base_price_xcd:fs.querySelector('#pz-base').value,create_product:fs.querySelector('#pz-mk').checked}}),'Pizza Builder ready. Edit the groups and prices in Item options below.',()=>{if(o.onChange)setTimeout(o.onChange,0)})};
   const pn=el.querySelector('#pz-pnew');if(pn)pn.onclick=()=>{pEd={id:null,base:bases()[0].id,name:'',desc:'',mode:'editable',sel:[]};last=null;loadBase()};
   el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{const p=S.products.find(x=>x.id===b.dataset.pe);const op=OS&&OS.products.find(x=>x.id===p.id);

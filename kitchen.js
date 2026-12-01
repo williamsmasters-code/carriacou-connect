@@ -6,6 +6,8 @@ const C=window.CC||(window.CC={});
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const tm=d=>d?new Date(d).toLocaleString('en-US',{timeZone:'America/Grenada',weekday:'short',hour:'numeric',minute:'2-digit'})+' AST':'';
 const OPEN=['placed','confirmed'];
+// v1.27 Restaurant: catering orders (scheduled for a date) get their own group, soonest first
+const dt=d=>d?new Date(d).toLocaleString('en-US',{timeZone:'America/Grenada',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' AST':'';
 // split one order line's saved choices into the plain list and the pizza halves
 function split(it){const sel=Array.isArray(it.selections)?it.selections:[];const top=[],W=[],L=[],R=[];
  sel.forEach(s=>{const n=s.option||s.name||'';if(!n)return;
@@ -20,13 +22,15 @@ function itemHtml(it){const x=split(it);const plain=!Array.isArray(it.selections
   ${it.line_note?`<div class="kt-note">Note: ${esc(it.line_note)}</div>`:''}</div></li>`}
 function ticket(o){const st=(C.SLABEL&&C.SLABEL[o.status])||o.status;
  return `<article class="kt-t${o.status==='placed'?' new':''}"><div class="kt-th"><b>${esc(o.order_number)}</b><span class="kt-st">${esc(st)}</span></div>
-  <p class="kt-meta">${esc(o.contact_name||'')}${o.fulfilment==='delivery'?' · Delivery':' · Pickup'} · ordered ${esc(tm(o.created_at))}${o.ready_estimate_at?`<br><b>Ready around ${esc(tm(o.ready_estimate_at))}</b>`:''}</p>
+  ${o.is_catering?`<p class="kt-cat"><b>CATERING</b> for ${esc(dt(o.scheduled_for))}</p>`:''}
+  <p class="kt-meta">${esc(o.contact_name||'')}${o.fulfilment==='delivery'?' · Delivery':' · Pickup'} · ordered ${esc(tm(o.created_at))}${o.menu_name&&!o.is_catering?' · '+esc(o.menu_name)+' menu':''}${o.ready_estimate_at&&!o.is_catering?`<br><b>Ready around ${esc(tm(o.ready_estimate_at))}</b>`:''}</p>
   ${o.discount_source==='deal'&&o.discount_label?`<p class="kt-deal">Deal: ${esc(o.discount_label)}</p>`:''}
   <ul class="kt-items">${(o.order_items||[]).map(itemHtml).join('')}</ul>
   ${o.notes?`<div class="kt-note">Order note: ${esc(o.notes)}</div>`:''}</article>`}
 function html(orders){const open=(orders||[]).filter(o=>OPEN.includes(o.status)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
- const wait=open.filter(o=>o.placed_while_closed&&o.status==='placed'),now=open.filter(o=>!wait.includes(o));
- return {open,body:`${wait.length?`<h3 class="kt-h">Waiting for opening (${wait.length})</h3><p class="muted">Placed while the shop was closed. Start these when you open.</p><div class="kt-grid">${wait.map(ticket).join('')}</div>`:''}
+ const cat=open.filter(o=>o.is_catering).sort((a,b)=>new Date(a.scheduled_for)-new Date(b.scheduled_for));
+ const wait=open.filter(o=>o.placed_while_closed&&o.status==='placed'&&!o.is_catering),now=open.filter(o=>!wait.includes(o)&&!cat.includes(o));
+ return {open,body:`${cat.length?`<h3 class="kt-h">Catering orders (${cat.length})</h3><p class="muted">Scheduled for a date: soonest first.</p><div class="kt-grid">${cat.map(ticket).join('')}</div>`:''}${wait.length?`<h3 class="kt-h">Waiting for opening (${wait.length})</h3><p class="muted">Placed while the shop was closed. Start these when you open.</p><div class="kt-grid">${wait.map(ticket).join('')}</div>`:''}
   <h3 class="kt-h">To make (${now.length})</h3>${now.length?`<div class="kt-grid">${now.map(ticket).join('')}</div>`:'<p class="muted">No open orders right now.</p>'}`}}
 function open(orders,o={}){let d=document.getElementById('kt-dlg');if(d)d.remove();
  d=document.createElement('div');d.id='kt-dlg';d.className='kt-wrap';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Kitchen view');

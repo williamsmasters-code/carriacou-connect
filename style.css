@@ -1142,3 +1142,53 @@ a.rolechip{text-decoration:none;cursor:pointer}a.rolechip:hover,a.rolechip:focus
 .lk-prev .lk-banner img{height:120px}.lk-prev .sf-tools,.lk-prev .sf-hours{display:none}
 .lk-ed .lk-hexrow input[type=color]{flex:0 0 52px;width:52px;min-width:52px;height:44px;padding:2px;border-radius:10px}.lk-ed .lk-hexrow input:not([type=color]){flex:1 1 auto;width:auto;min-width:0;margin:0}
 .sf nav.sf-chips{justify-content:flex-start}   /* v1.26: the mobile header nav rule was spreading the menu chips apart */
+/* v1.27 half-and-half prices: builder breakdown and studio setting */
+.pz-hb{list-style:none;margin:0 0 .6rem;padding:.4rem .6rem;border:1px solid #0b3d4d33;border-radius:10px;font-size:.88rem;background:#fff}
+.pz-hb li{display:flex;justify-content:space-between;gap:.6rem;padding:.15rem 0}
+.pz-hb li b{white-space:nowrap;color:#04202c}.pz-hb small{font-weight:400;color:#3c4a50}
+.optp small{font-weight:400;color:#3c4a50}
+.pz-hf fieldset{border:1px solid #0b3d4d33;border-radius:12px;padding:.6rem .8rem;margin:.6rem 0}
+.pz-hm{display:block;padding:.35rem 0}.pz-hm small{display:block;margin-left:1.6rem;color:#3c4a50}
+.pz-ht{border-collapse:collapse;margin:.4rem 0;width:100%;max-width:520px}.pz-ht th,.pz-ht td{text-align:left;padding:.25rem .4rem;border-bottom:1px solid #0b3d4d1f}
+.pz-ht input{width:8.5rem;max-width:100%}
+.pz-hex{background:#e8f4f7;border-radius:10px;padding:.45rem .6rem;font-size:.9rem;color:#04202c}
+/* v1.27 Restaurant: catering on order cards and in the kitchen view */
+.pill.catering{background:#5b2a86;color:#fff}
+.kt-cat{margin:.2rem 0;padding:.35rem .5rem;border-radius:8px;background:#5b2a86;color:#fff;font-size:1rem}
+/* v1.27 Restaurant: menu tabs, dietary marks and filter, catering box (customer) and Restaurant tools (Studio) */
+.rs-bar{margin:.6rem 0}
+.rs-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:.3rem 0}
+.rs-tabs button{border:2px solid #0b3d4d;background:#fff;color:#04202c;border-radius:12px;padding:.4rem .7rem;font:inherit;cursor:pointer;text-align:left;min-height:44px}
+.rs-tabs button small{display:block;font-size:.78rem;color:#3c4a50}
+.rs-tabs button.on{background:#0b3d4d;color:#fff}.rs-tabs button.on small{color:#fff}
+.rs-now{display:inline-block;background:#075224;color:#fff;border-radius:999px;padding:0 .45rem;font-size:.72rem;margin-left:.2rem}
+.rs-note{background:#fff4d6;color:#3a2a00;border-radius:10px;padding:.45rem .6rem;margin:.3rem 0}
+.rs-filter{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;margin:.4rem 0}
+.rs-filter button{border:1px solid #0b3d4d;background:#fff;color:#04202c;border-radius:999px;padding:.3rem .7rem;font:inherit;cursor:pointer;min-height:36px}
+.rs-filter button.on{background:#0b3d4d;color:#fff}
+.rs-diet{white-space:nowrap}
+.rs-dt{display:inline-block;text-decoration:none;border:1px solid #0a6b2e;color:#0a4a22;background:#eaf7ee;border-radius:6px;padding:0 .3rem;font-size:.72rem;font-weight:700;margin-left:.15rem;line-height:1.4}
+.rs-dt.rs-spicy{border-color:#a3141b;background:#fdecec;color:#7a0e14}.rs-dt.rs-contains_nuts{border-color:#7a4a00;background:#fff4e0;color:#5a3600}
+.sf-item.rs-later{opacity:.8}.rs-when{font-size:.85rem;color:#3c4a50;margin:.2rem 0 0}
+.sf-item.rs-catonly [data-add]{background:#5b2a86;color:#fff;opacity:1}
+.rs-cater{margin:1.2rem 0;padding:.9rem 1rem;border:2px solid #5b2a86;border-radius:14px;background:#fff}
+.rs-cater h2{margin-top:0}
+.rs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.5rem .8rem;margin:.4rem 0}
+.rs-grid label,.rs-form>label,.rs-cater label{display:flex;flex-direction:column;gap:.2rem;font-weight:600}
+.rs-grid label.chk,.rs-days label.chk,.rs-pickrow label.chk,.rs-pick label.chk{flex-direction:row;align-items:center;font-weight:400}
+.rs-reqs{list-style:none;padding:0;margin:.5rem 0}
+.rs-req{border:1px solid #0b3d4d33;border-radius:12px;padding:.6rem .8rem;margin:.5rem 0;background:#fff}
+.rs-rh{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.rs-st{border-radius:999px;padding:0 .5rem;font-size:.78rem;background:#e6eef1;color:#04202c}
+.rs-st-quoted{background:#fff4d6;color:#3a2a00}.rs-st-accepted{background:#0a6b2e;color:#fff}.rs-st-new{background:#0b3d4d;color:#fff}.rs-st-declined,.rs-st-cancelled,.rs-st-expired{background:#eee;color:#333}
+.rs-msgs{list-style:none;padding:0;margin:.3rem 0;font-size:.9rem}.rs-msgs li{padding:.2rem .4rem;border-radius:8px;margin:.15rem 0;background:#f2f6f7}.rs-msgs li.me{background:#e8f4f7}
+.rs-quote{border-top:1px dashed #0b3d4d55;margin-top:.4rem;padding-top:.4rem}
+.rs-quote table,.rs-tt{border-collapse:collapse;width:100%}.rs-quote th,.rs-quote td,.rs-tt th,.rs-tt td{text-align:left;padding:.25rem .35rem;border-bottom:1px solid #0b3d4d1f;font-size:.9rem}
+.rs-msgf,.rs-rf{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}.rs-msgf input,.rs-rf input{flex:1 1 200px}
+.rs-tablewrap{overflow-x:auto}.rs-tt td{text-align:center}
+.rs-menu{border:1px solid #0b3d4d33;border-radius:12px;padding:.5rem .8rem;margin:.5rem 0}
+.rs-days,.rs-pickrow,.rs-pick{display:flex;flex-wrap:wrap;gap:.3rem .8rem;margin:.3rem 0;border:0;padding:0}
+.rs-ql{display:grid;grid-template-columns:2fr .6fr 1fr 1.4fr auto;gap:.4rem;align-items:end;margin:.3rem 0}
+.rs-ql label{display:flex;flex-direction:column;font-size:.85rem}
+@media (max-width:600px){.rs-ql{grid-template-columns:1fr 1fr}.rs-ql label:first-child{grid-column:1/-1}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

@@ -54,7 +54,7 @@ async function open(o){
    return `<fieldset class="optg" data-g="${esc(g.id)}"${locked?' disabled':''}><legend><b>${esc(g.name)}</b>${g.required||g.min_picks>0?' <span class="optreq">Required</span>':''}<small>${esc(groupRule(g))}</small></legend>
     <ul class="optlist">${g.options.map(x=>{const on=cur.find(c=>c.option_id===x.id),pr=optPrice(g,x);
      return `<li class="opti${on?' on':''}${x.sold_out?' out':''}"><label><input type="${one?'radio':'checkbox'}" name="g_${esc(g.id)}" value="${esc(x.id)}"${on?' checked':''}${x.sold_out?' disabled':''}>
-      <span class="optn">${esc(x.name)}${x.included&&g.free_rule==='included'?' <span class="optfree">Included</span>':''}${on&&freeMark[x.id]&&!(x.included&&g.free_rule==='included')?' <span class="optfree">Free</span>':''}</span>
+      <span class="optn">${esc(x.name)}${x.tags&&x.tags.length&&C.restaurant?' <span class="rs-diet">'+C.restaurant.dietHtml(x.tags)+'</span>':''}${x.included&&g.free_rule==='included'?' <span class="optfree">Included</span>':''}${on&&freeMark[x.id]&&!(x.included&&g.free_rule==='included')?' <span class="optfree">Free</span>':''}</span>
       <span class="optp">${x.sold_out?'Sold out':pr>0?'+'+xcd(pr):''}</span></label>
       ${g.allow_half&&on?`<div class="opthalf" role="group" aria-label="Where on the item: ${esc(x.name)}">${['left','whole','right'].map(pl=>`<button type="button" data-half="${esc(x.id)}" data-pl="${pl}" class="${on.placement===pl?'on':''}" aria-pressed="${on.placement===pl}">${PL[pl]}</button>`).join('')}</div>`:''}</li>`}).join('')}</ul></fieldset>`};
   const err=last&&!last.ok?last.error:'';const ae=document.activeElement,fNote=ae&&ae.id==='opt-note',fid=ae&&ae.closest&&ae.closest('#opt-dlg')&&ae.matches('input')?ae.value+'|'+ae.name:null;

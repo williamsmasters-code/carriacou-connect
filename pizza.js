@@ -12,6 +12,16 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'
 const xcd=n=>'EC$'+Number(n||0).toFixed(2);
 const PL={whole:'Whole',left:'Left half',right:'Right half'};
 const HALF_NOTE='A topping on one half costs the same as on the whole pizza.';
+// v1.27: the shop chooses how half toppings are priced (full, half, paired halves or its own half prices). The note says which;
+//   the per-half charges shown come from the server's own pricing of this pizza.
+const halfNote=g=>{const m=g.half_mode||'full';
+ if(m==='half')return 'A topping on one half costs half its price.';
+ if(m==='custom')return 'Each topping has its own half price (shown as ½).';
+ if(m==='paired')return `Halves are paired: a topping on the left and a different one on the right are charged as one topping, at the ${g.half_pair_rule==='lesser'?'cheaper':'dearer'} of the two prices. A half with no partner costs ${g.half_unpaired==='full'?'its full price':'half its price'}.`;
+ return HALF_NOTE};
+const halfOf=(g,x,p)=>{const m=g.half_mode||'full';if(m==='half')return Math.round(p*50)/100;if(m==='custom')return x.half_price_xcd!=null?Number(x.half_price_xcd):Math.round(p*50)/100;return null};
+function halfBreak(last,g){const s=((last&&last.ok&&last.selections)||[]).filter(x=>x.group_id===g.id&&x.placement!=='whole');if(!s.length)return '';
+ return `<ul class="pz-hb" aria-label="Half topping prices">${s.map(x=>`<li><span>${esc(PL[x.placement])}: ${esc(x.option)}</span><b>${x.free?'Free':x.paired_with?(Number(x.price_xcd)>0?xcd(x.price_xcd)+' <small>pair with '+esc(x.paired_with)+'</small>':'<small>in the pair</small>'):xcd(x.price_xcd)}</b></li>`).join('')}</ul>`}
 const fits=P=>P&&P.template==='pizzeria'&&P.preset_mode!=='locked'&&(P.groups||[]).some(g=>g.is_size||g.allow_half);
 // topping colours for the drawing (stable per name)
 const PAL=['#b3261e','#e07a1f','#3d7a2a','#6b3f1d','#2f2f2f','#c9a227','#8e3b8e','#1f6f8b','#d94f70','#557a00','#a0522d','#4a4a8a'];
@@ -68,13 +78,13 @@ async function build(o,P,sb){
   let body='';
   if(!S.review){const g=S.g,one=g.is_size||g.max_picks===1,cur=pick[g.id];
    body=`<fieldset class="pz-g" data-g="${esc(g.id)}"><legend><b>${esc(g.name)}</b>${g.required||g.min_picks>0?' <span class="optreq">Required</span>':''}<small>${esc(rule(g))}</small></legend>
-    ${g.allow_half?`<p class="pz-halfnote">🍕 Put each topping on the whole pizza or on one half. ${HALF_NOTE}</p>`:''}
+    ${g.allow_half?`<p class="pz-halfnote">🍕 Put each topping on the whole pizza or on one half. ${esc(halfNote(g))}</p>${halfBreak(last,g)}`:''}
     <ul class="pz-opts">${g.options.map(x=>{const on=cur.find(c=>c.option_id===x.id),p=optPrice(g,x);
      return `<li class="pz-o${on?' on':''}${x.sold_out?' out':''}"><label><input type="${one?'radio':'checkbox'}" name="pz_${esc(g.id)}" value="${esc(x.id)}"${on?' checked':''}${x.sold_out?' disabled':''}>
       ${g.allow_half?`<span class="pz-dot" style="background:${col(x.name)}" aria-hidden="true"></span>`:''}<span class="optn">${esc(x.name)}${x.included&&g.free_rule==='included'?' <span class="optfree">Included</span>':''}${on&&freeMark[x.id]&&!(x.included&&g.free_rule==='included')?' <span class="optfree">Free</span>':''}</span>
-      <span class="optp">${x.sold_out?'Sold out':p>0?'+'+xcd(p):''}</span></label>
+      <span class="optp">${x.sold_out?'Sold out':p>0?'+'+xcd(p)+(g.allow_half&&halfOf(g,x,p)!=null?' <small>½ '+xcd(halfOf(g,x,p))+'</small>':''):''}</span></label>
       ${g.allow_half&&on?`<div class="opthalf" role="group" aria-label="Where: ${esc(x.name)}">${['left','whole','right'].map(pl=>`<button type="button" data-half="${esc(x.id)}" data-pl="${pl}" class="${on.placement===pl?'on':''}" aria-pressed="${on.placement===pl}">${PL[pl]}</button>`).join('')}</div>`:''}</li>`}).join('')}</ul></fieldset>`}
-  else body=`<div class="pz-review"><h3>Your pizza</h3><ul class="pz-list">${listHtml(P,pick)||'<li class="muted">Nothing chosen yet.</li>'}</ul>
+  else body=`<div class="pz-review"><h3>Your pizza</h3><ul class="pz-list">${listHtml(P,pick)||'<li class="muted">Nothing chosen yet.</li>'}</ul>${P.groups.filter(g=>g.allow_half).map(g=>halfBreak(last,g)?`<p class="pz-halfnote"><b>${esc(g.name)} on halves:</b> ${esc(halfNote(g))}</p>${halfBreak(last,g)}`:'').join('')}
     ${P.line_note_enabled?`<label class="optnote">Special instructions (optional)<textarea id="opt-note" rows="2" maxlength="200" placeholder="e.g. well done, cut in squares">${esc(note)}</textarea><small><span id="opt-nc">${note.length}</span>/200</small></label>`:''}
     <div class="ci-qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="One less"${qty<=1?' disabled':''}>−</button><input id="opt-q" type="number" min="1" max="99" value="${qty}" aria-label="Quantity"><button type="button" data-q="1" aria-label="One more"${qty>=99?' disabled':''}>+</button></div></div>`;
   const err=last&&!last.ok?last.error:'';
@@ -115,5 +125,5 @@ async function open(o){const sb=await C.client();if(!sb)return;let r;try{r=await
  if(r&&!r.error&&fits(r.data))return build(o,r.data,sb);
  return C.opts&&C.opts._open0?C.opts._open0(o):null}
 if(C.opts&&!C.opts._open0){C.opts._open0=C.opts.open;C.opts.open=open}
-C.pizza={open,fits,drawPizza,HALF_NOTE};
+C.pizza={open,fits,drawPizza,HALF_NOTE,halfNote};
 })();

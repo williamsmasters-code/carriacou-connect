@@ -84,12 +84,15 @@ function render(el,ctx,info,opts){
   ctx.cart.add(id,1);added()};
  el.querySelectorAll('[data-add]').forEach(onAdd);
  let SOLD=new Set();
- if(C.opts&&!opts.previewNote&&!blocked&&ctx.sb!==null){(async()=>{try{const sb=ctx.sb||await C.client();OPT=await C.opts.shopInfo(sb,ctx.shop.id);
+ let optDone=Promise.resolve();
+ if(C.opts&&!opts.previewNote&&!blocked&&ctx.sb!==null){optDone=(async()=>{try{const sb=ctx.sb||await C.client();OPT=await C.opts.shopInfo(sb,ctx.shop.id);
   Object.entries(OPT).forEach(([id,o])=>el.querySelectorAll('[data-add="'+CSS.escape(id)+'"]').forEach(b=>{const pe=b.parentNode.querySelector('b');
    if(!o.orderable){b.disabled=true;b.textContent='Unavailable';b.title='This item cannot be ordered right now';return}
    b.textContent=o.preset_mode==='locked'?'Add set':'Choose';b.classList.add('sf-choose');const pr=ctx.products.find(q=>q.id===id);if(pe&&o.preset_mode!=='locked')pe.textContent='from '+H.xcd(o.start_price_xcd!=null?o.start_price_xcd:(pr?pr.price:0));else if(pe&&o.start_price_xcd!=null)pe.textContent=H.xcd(o.start_price_xcd)}));
   if(C.pizza&&key==='pizzeria')byoCard(el,ctx,OPT,onAdd)}catch(e){}
   try{const sb=ctx.sb||await C.client();const r=await sb.rpc('shop_promos',{p_vendor:ctx.shop.id});if(!r.error&&r.data){SOLD=new Set(r.data.sold_out||[]);promos(el,ctx,r.data,OPT,onAdd,SOLD)}}catch(e){}})()}
+ // v1.27 Restaurant: menus by time of day, dietary marks and filter, catering (restaurant.js)
+ if(key==='restaurant'&&C.restaurant&&!opts.previewNote&&ctx.sb!==null)C.restaurant.enhance(el,ctx,{ready:optDone});
  el.querySelectorAll('img.sf-banner,img.sf-logo').forEach(i=>i.onerror=()=>{if(i.classList.contains('sf-banner'))i.closest('.sf-hero').classList.remove('has-banner');i.remove()});   // broken photo link: just hide it
  el.querySelector('.sf-print').onclick=()=>printMenu(ctx,info,gs,key);
  el.querySelector('.sf-share').onclick=()=>share(el.querySelector('.sf-sharebox'),ctx);

@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.26 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts)
+CARRIACOU CONNECT MARKETPLACE v1.27 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1185,3 +1185,44 @@ v1.26 (30 Nov 2026) - Storefront look: themes and layouts per storefront (Multip
 - Version label v1.26 in the banner, footer and service worker (cache bumped). New files: look.js, supabase/storefront_looks.sql.
 - Tests: ../test/pglooks.mjs (Postgres), ../test/looks_flow.js with mock_looks.js (mocked Supabase, 1366px and 390px
   screenshots in screens/v1_26/).
+
+v1.27 (30 Nov 2026) - Restaurant template (Storefront templates plan v8, Phase 4) and Pizzeria half-and-half prices
+- SQL: run supabase/storefront_restaurant.sql in Supabase AFTER storefront_looks.sql (idempotent, safe to re-run). Not yet run live.
+  Re-run dependencies: it redefines _opt_price (last set by storefront_pizzeria.sql), _opt_group_json (storefront_options.sql)
+  and orders_template_hours_trg (storefront_templates.sql). If any of those three files is ever run again, run
+  storefront_restaurant.sql again after it. Without it the site works as v1.26 (the Restaurant tools say they are not switched on).
+- Reuses the Pizzeria pieces: the item options engine, sections, hours and ready time, deals, sold out today, Kitchen view and
+  insights. Works with several storefronts (v1.25) and storefront looks (v1.26); new text on the menu keeps 7:1 contrast.
+  Pickup is the default; payments stay in mock (test) mode, nothing is charged.
+- Studio (Storefront tab, shown when the main storefront uses the Restaurant template):
+  - Dish options setup: one tap adds Portion (Regular included, Large +EC$10), Sides (pick up to 2, 2 free) and Add-ons
+    (extra meat, extra sauce, fried egg, cheese) to the dishes ticked, and turns on the special instructions note. All of it
+    can then be changed in Item options like any other option group.
+  - Menus by time of day (up to 8): name, days, start and end time (Carriacou time) and the sections or dishes on it. A dish
+    can be on more than one menu; dishes on no menu can be ordered whenever the shop is open.
+  - Dietary tags (vegetarian, vegan, spicy, gluten-free, dairy-free, contains nuts) on dishes and options, and Catering only
+    trays (not sold on the menu, only through quotes).
+  - Sold out today (dishes and options, with Undo), Catering settings (on/off, notice in hours set by the shop, minimum people,
+    minimum order, days accepted, note to customers; no deposit), Catering requests inbox with priced quotes, and Restaurant
+    insights (top dishes per menu, popular sides and add-ons, catering requests, quotes and orders).
+- Shop page: opens on the menu being served now, with tabs for the other menus. Dishes from a menu not being served can be
+  browsed but show Not served now with the times. Dietary marks with a filter (for example Vegetarian only). Catering-only trays
+  show Catering only. The server refuses dishes from a menu not being served (checked in the price check and at checkout), and
+  the order remembers which menu it was placed on.
+- Catering: Plan a catering order (date and time, people, budget, contact phone, details) -> request in the shop's inbox (notice
+  to the team, in-app only) -> messages both ways -> the owner or a sub-admin sends a quote (dishes, quantities, prices, notes,
+  open until) -> the customer accepts in one tap -> a normal order (normal place order path) scheduled for the event, at the
+  quoted prices, pay on pickup. Catering orders show a Catering pill in Orders and their own group in the Kitchen view.
+  Staff (no Storefront tab) see the catering requests in the Orders tab and can reply or decline but not send quotes.
+- Pizzeria half-and-half prices (Pizzeria studio > Half-and-half prices, per topping group, owner or sub-admin):
+  (a) Half price: each half topping costs half the topping price.
+  (b) Full price: each half topping costs the full price (this is how every shop is charged today, so it stays the default).
+  (c) Paired halves: one half topping on each side are paired and charged as one topping at the higher or the lower of the
+      two prices (the shop chooses); an unpaired half is charged at half or full price (the shop chooses).
+  (d) Custom: the shop types a half price for each topping; a blank one is half price.
+  The server works out the price (price check, cart, checkout and the order total). The builder shows the half price on each
+  topping (half and custom) and, in every mode, a per-half breakdown with the pairs on the Review step.
+- Version label v1.27 in the banner, footer and service worker (cache bumped; restaurant.js added to the offline shell).
+  New files: restaurant.js, restaurant_studio.js, supabase/storefront_restaurant.sql.
+- Tests: ../test/pgrestaurant.mjs and ../test/pgpizzeria.mjs (Postgres), ../test/restaurant_flow.js and
+  ../test/pizzeria_flow.js with mock_restaurant.js (mocked Supabase, 1366px and 390px screenshots in screens/v1_27/).
