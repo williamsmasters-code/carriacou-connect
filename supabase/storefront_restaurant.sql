@@ -150,7 +150,7 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare at timestamptz := now(); s public.vendor_template_settings; nm text; txt text;
 begin
   if not exists (select 1 from public.shop_menus where vendor_id = p_vendor and active) then return null; end if;
-  if not public._shop_has_template(p_vendor, 'restaurant') then return null; end if;
+  if not coalesce(public._shop_has_template(p_vendor, 'restaurant'), false) then return null; end if;
   if not exists (select 1 from public._rs_product_menus(p_product)) then return null; end if;
   if not public._shop_open_at(p_vendor, at) then
     select * into s from public.vendor_template_settings where vendor_id = p_vendor;
@@ -460,7 +460,7 @@ begin
       return new;
     end if;
   end if;
-  if public._shop_has_template(new.vendor_id, 'restaurant') then
+  if coalesce(public._shop_has_template(new.vendor_id, 'restaurant'), false) then
     select left(string_agg(m.name, ', ' order by m.position, m.starts_at), 80) into new.menu_name
       from public._rs_menus_at(new.vendor_id, case when new.placed_while_closed then coalesce(new.ready_estimate_at, now()) else now() end) m;
   end if;
@@ -516,7 +516,7 @@ create or replace function public._rs_editor(p_vendor uuid) returns void
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public._opt_editor(p_vendor, false);
-  if not public._shop_has_template(p_vendor, 'restaurant') then
+  if not coalesce(public._shop_has_template(p_vendor, 'restaurant'), false) then
     raise exception 'Menus, dietary tags and catering are part of the Restaurant template. Choose it in the Storefront tab first.'; end if;
 end $$;
 revoke all on function public._rs_editor(uuid) from public, anon, authenticated;
@@ -548,8 +548,8 @@ begin
   if auth.uid() is null then raise exception 'Please log in'; end if;
   if not public.vendor_perm(p_vendor, 'products_view') then raise exception 'Only the shop team can see the restaurant setup'; end if;
   return jsonb_build_object(
-    'is_restaurant', public._shop_has_template(p_vendor, 'restaurant'),
-    'can_edit', public.vendor_perm(p_vendor, 'products_edit') and public._shop_has_template(p_vendor, 'restaurant'),
+    'is_restaurant', coalesce(public._shop_has_template(p_vendor, 'restaurant'), false),
+    'can_edit', public.vendor_perm(p_vendor, 'products_edit') and coalesce(public._shop_has_template(p_vendor, 'restaurant'), false),
     'can_quote', public.vendor_perm(p_vendor, 'products_edit'),
     'template_live', public._template_live(p_vendor),
     'menus', coalesce((select jsonb_agg(public._rs_menu_json(m) order by m.position, m.starts_at) from public.shop_menus m where m.vendor_id = p_vendor), '[]'::jsonb),
@@ -744,7 +744,7 @@ create or replace function public.restaurant_menu(p_vendor uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   if not exists (select 1 from public.vendors where id = p_vendor and status = 'approved') then return null; end if;
-  if not public._shop_has_template(p_vendor, 'restaurant') then return null; end if;
+  if not coalesce(public._shop_has_template(p_vendor, 'restaurant'), false) then return null; end if;
   return jsonb_build_object(
     'now', now(), 'now_local', to_char(now() at time zone 'America/Grenada', 'FMDay FMHH12:MI AM'),
     'menus', coalesce((select jsonb_agg(public._rs_menu_json(m) - 'section_ids' - 'product_ids' order by m.position, m.starts_at)
@@ -802,7 +802,7 @@ begin
   if uid is null then raise exception 'Please log in to plan a catering order'; end if;
   if p is null or jsonb_typeof(p) <> 'object' then raise exception 'Fill in the catering form'; end if;
   select name into vname from public.vendors where id = p_vendor and status = 'approved';
-  if not found or not public._shop_has_template(p_vendor, 'restaurant') then raise exception 'This shop does not take catering requests'; end if;
+  if not found or not coalesce(public._shop_has_template(p_vendor, 'restaurant'), false) then raise exception 'This shop does not take catering requests'; end if;
   select * into s from public.vendor_template_settings where vendor_id = p_vendor;
   if not coalesce(s.catering_enabled, false) then raise exception '% is not taking catering requests right now', vname; end if;
   if public.vendor_role(p_vendor) is not null then raise exception 'You cannot send a catering request to your own shop'; end if;
