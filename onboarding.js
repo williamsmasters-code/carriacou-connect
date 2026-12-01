@@ -23,14 +23,48 @@ async function shrinkUpload(sb,file,folder){
  const u=await sb.storage.from('product-images').upload(path,r.blob,{contentType:r.type,cacheControl:'31536000',upsert:false});if(u.error)throw u.error;
  return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
 }
+function renameHtml(rn,owner,canReq){
+ if(!rn)return '';
+ const num=rn.vendor_number,pend=rn.pending,last=rn.last;
+ const sfLine=s=>(s.is_primary?'Main storefront: ':'Storefront: ')+esc(s.name_was||s.name)+(s.name&&s.name_was&&s.name!==s.name_was?' → <b>'+esc(s.name)+'</b>':'');
+ let body='<p class="muted vnum-line">Business number: <span class="vnum">'+(num?esc(num):'—')+'</span> <small>(this never changes)</small></p>';
+ if(pend){
+  body+='<div class="notice" role="status"><b>Your rename request is waiting for Carriacou Connect to review it.</b>'+
+   (pend.vendor_name?'<br>Business name: '+esc(pend.vendor_name_was)+' → <b>'+esc(pend.vendor_name)+'</b>':'')+
+   ((pend.storefronts||[]).length?'<br>'+(pend.storefronts||[]).map(sfLine).join('<br>'):'')+
+   (pend.vendor_note?'<br>Your note: '+esc(pend.vendor_note):'')+'</div>'+
+   (canReq?'<p><button type="button" class="btn ghost sm" id="rn-cancel">Cancel this request</button></p>':'');
+ }else if(last&&last.status==='rejected'){
+  body+='<div class="notice err" role="status"><b>Your last rename request was not approved.</b> '+(last.admin_reason?'Reason: '+esc(last.admin_reason):'')+' You can send a new request.</div>';
+ }else if(last&&last.status==='approved'){
+  body+='<p class="muted">Your last rename request was approved.</p>';
+ }
+ if(!pend&&canReq){
+  body+='<form class="formcard ckform" id="rnf" novalidate><h4>Ask to change a name</h4>'+
+   '<p class="muted">Carriacou Connect has to approve a new business name or storefront name. Only the shop owner can send a request, and only one request can wait at a time.</p>'+
+   '<label>New business name <small>(leave as it is to keep it)</small><input id="rn-name" maxlength="80" value="'+esc(rn.vendor_name||'')+'"></label>'+
+   ((rn.storefronts||[]).length?((rn.storefronts||[]).map((s,i)=>'<label>'+(s.is_primary?'Main storefront name':'Storefront name')+' <small>('+esc(s.name)+')</small><input data-rn-sf="'+esc(s.id)+'" maxlength="80" value="'+esc(s.name)+'"></label>').join('')):'')+
+   '<label>Note to Carriacou Connect <small>(optional)</small><textarea id="rn-note" maxlength="300" rows="2" placeholder="e.g. We spelled the name wrong"></textarea></label>'+
+   '<div id="rn-m" class="notice" hidden></div><button class="btn" type="submit">Send request</button></form>';
+ }else if(!pend&&owner&&!canReq){
+  body+='<p class="muted">You can send a rename request once this business is approved.</p>';
+ }else if(!canReq&&!pend){
+  body+='<p class="muted">Only the shop owner can ask to change the business or storefront name.</p>';
+ }
+ return '<section class="rnbox" id="rnbox"><h4>Business name</h4>'+body+'</section>';
+}
 function mount(box,o){
  if(!box)return;
- const {sb,vendor}=o;let st=null,open='',msg='',mok=true;
+ const {sb,vendor}=o;let st=null,open='',msg='',mok=true,rn=null;
  const owner=!!o.isOwner,canEdit=!!(o.can&&o.can('vendor_edit'));
  async function load(){
   const r=await sb.rpc('vendor_onboarding_status',{p_vendor:vendor.id});
   if(r.error){box.innerHTML=/not switched on/.test(nice(r.error))?'':'<div class="notice err">'+esc(nice(r.error))+'</div>';return}
-  st=r.data;draw();
+  st=r.data;
+  const nr=await sb.rpc('vendor_rename_status',{p_vendor:vendor.id});
+  rn=nr.error?null:nr.data;
+  if(rn&&rn.vendor_number)vendor.vendor_number=rn.vendor_number;
+  draw();
  }
  function go(key){
   if(key==='profile'||key==='payment'){open=open===key?'':key;draw();return}
@@ -49,8 +83,20 @@ function mount(box,o){
    '<ul class="cklist">'+items.map(row).join('')+'</ul>'+
    (msg?'<div class="notice '+(mok?'ok':'err')+'" role="alert">'+esc(msg)+'</div>':'')+
    '<div id="ckedit"></div>';
-  box.innerHTML='<section class="ckbox">'+(all&&live?'<details><summary><b>Setup complete ✓</b> <span class="muted">Your shop is live. Open to review.</span></summary>'+body+'</details>':body)+'</section>';
+  box.innerHTML=renameHtml(rn,owner,!!(rn&&rn.can_request))+'<section class="ckbox">'+(all&&live?'<details><summary><b>Setup complete ✓</b> <span class="muted">Your shop is live. Open to review.</span></summary>'+body+'</details>':body)+'</section>';
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  const sayRn=(el,m,ok)=>{if(!el)return;el.className='notice '+(ok?'ok':'err');el.textContent=m;el.hidden=false};
+  const can=box.querySelector('#rn-cancel');
+  if(can)can.onclick=async()=>{if(!confirm('Cancel this rename request?'))return;can.disabled=true;const x=await sb.rpc('vendor_rename_cancel',{p_request:rn.pending.id});if(x.error){can.disabled=false;alert(nice(x.error));return}msg='Rename request cancelled.';mok=true;await load()};
+  const f=box.querySelector('#rnf');
+  if(f)f.onsubmit=async e=>{e.preventDefault();const m=box.querySelector('#rn-m');const bt=f.querySelectorAll('button');bt.forEach(b=>b.disabled=true);
+   const p={},nm=(box.querySelector('#rn-name')||{}).value;if(nm!=null&&nm.trim()!==(rn.vendor_name||''))p.vendor_name=nm.trim();
+   const sfs=[...box.querySelectorAll('[data-rn-sf]')].map(i=>{const cur=(rn.storefronts||[]).find(s=>s.id===i.dataset.rnSf);return {id:i.dataset.rnSf,name:i.value.trim(),was:cur&&cur.name}}).filter(x=>x.name&&x.name!==x.was);
+   if(sfs.length)p.storefronts=sfs;const note=(box.querySelector('#rn-note')||{}).value;if(note&&note.trim())p.note=note.trim();
+   if(!p.vendor_name&&!(p.storefronts&&p.storefronts.length)){sayRn(m,'Change a name first, or cancel.',false);bt.forEach(b=>b.disabled=false);return}
+   const x=await sb.rpc('vendor_rename_submit',{p_vendor:vendor.id,p:p});
+   if(x.error){sayRn(m,nice(x.error),false);bt.forEach(b=>b.disabled=false);return}
+   msg=x.data&&x.data.name_in_use?'Request sent. Another shop already uses that name; Carriacou Connect will still review it.':'Rename request sent. Carriacou Connect will review it.';mok=true;await load()};
   if(open)editor();
  }
  async function editor(){

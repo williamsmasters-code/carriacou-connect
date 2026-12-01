@@ -95,7 +95,7 @@ async function buildOrder(o,ex){
  let h2=P.kv('Date placed',dt(o.created_at),M+CW/2+8,colW);P.S.y=y0+Math.max(h1,h2)+8;
  const y1=P.S.y;
  h1=P.kv('Status',CC.SLABEL[o.status]||o.status,M,colW);
- h2=P.kv('Vendor',ex.vendorName||'Vendor',M+CW/2+8,colW);P.S.y=y1+Math.max(h1,h2)+8;
+ h2=P.kv('Vendor',(ex.vendorName||'Vendor')+(ex.vendorNumber?'\n'+ex.vendorNumber:''),M+CW/2+8,colW);P.S.y=y1+Math.max(h1,h2)+8;
  const y2=P.S.y;
  const ful=o.fulfilment==='delivery'?'Delivery':'Pickup';
  h1=P.kv(role==='vendor'?'Customer':'Contact',[o.contact_name||'(no name)',o.contact_phone||''].filter(Boolean).join('\n'),M,colW);
@@ -144,7 +144,7 @@ async function buildSummary(list,ex){
  const JsPDF=await lib();
  const P=Doc(JsPDF,'Order summary');const {d,M,CW}=P;
  header(P,'Vendor order summary',null);
- P.font(14,'bold',P.NAVY);d.text(clean(ex.vendorName||'Vendor'),M,P.S.y+8);P.S.y+=20;
+ P.font(14,'bold',P.NAVY);d.text(clean(ex.vendorName||'Vendor'),M,P.S.y+8);P.S.y+=14;if(ex.vendorNumber){P.font(9,'normal',P.GREY);d.text(clean(ex.vendorNumber),M,P.S.y+8);P.S.y+=8}else P.S.y+=6;
  P.font(9,'normal',P.GREY);d.text(clean(list.length+' order'+(list.length===1?'':'s')+(ex.filterLabel?' - filter: '+ex.filterLabel:'')),M,P.S.y+8);P.S.y+=20;
  const rows=list.map(o=>[o.order_number,dt(o.created_at),CC.SLABEL[o.status]||o.status,(o.contact_name||'-'),(o.fulfilment==='delivery'?'Delivery':'Pickup'),(isWallet(o)?'Wallet (TEST) ':'')+payStatusLabel(o)+(isOffP(o)&&o.offline_status!=='unpaid'&&dueOf(o)>0?' '+dueOf(o).toFixed(2)+' due':''),vatCell(o),money(o.total_xcd)]);
  if(!rows.length)rows.push(['(no orders)','','','','','','','']);
@@ -166,7 +166,7 @@ async function buildTax(R,ex){
  const JsPDF=await lib();
  const P=Doc(JsPDF,'Tax summary');const {d,M,CW}=P;
  header(P,'Tax and license summary',null);
- P.font(14,'bold',P.NAVY);d.text(clean(ex.vendorName||'Business'),M,P.S.y+8);P.S.y+=20;
+ P.font(14,'bold',P.NAVY);d.text(clean(ex.vendorName||'Business'),M,P.S.y+8);P.S.y+=14;if(ex.vendorNumber){P.font(9,'normal',P.GREY);d.text(clean(ex.vendorNumber),M,P.S.y+8);P.S.y+=8}else P.S.y+=6;
  P.font(9,'normal',P.GREY);d.text(clean('Period '+ex.from+' to '+ex.to+' (Grenada local days)'),M,P.S.y+8);P.S.y+=16;
  P.para('Summary for your records, not official tax advice. Check amounts and rules with the Inland Revenue Division or your accountant.',M,CW,8.5,'bold',[180,90,0]);P.S.y+=4;
  const st=R.settings||{};
@@ -195,7 +195,7 @@ async function buildReport(spec,ex){
  const JsPDF=await lib();
  const P=Doc(JsPDF,spec.title);const {d,M,CW}=P;
  header(P,spec.sub||spec.title,null);
- P.font(14,'bold',P.NAVY);d.text(clean(ex.vendorName||'Business'),M,P.S.y+8);P.S.y+=20;
+ P.font(14,'bold',P.NAVY);d.text(clean(ex.vendorName||'Business'),M,P.S.y+8);P.S.y+=14;if(ex.vendorNumber){P.font(9,'normal',P.GREY);d.text(clean(ex.vendorNumber),M,P.S.y+8);P.S.y+=8}else P.S.y+=6;
  if(spec.period){P.font(9,'normal',P.GREY);d.text(clean(spec.period),M,P.S.y+8);P.S.y+=16}
  if(spec.warn){P.para(spec.warn,M,CW,8.5,'bold',[180,90,0]);P.S.y+=4}
  if((spec.kvs||[]).length){table(P,[{t:'Item',w:.55},{t:'Value',w:.45,align:'right'}],spec.kvs.map(r=>[String(r[0]),String(r[1])]))}
