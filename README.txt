@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.25 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts)
+CARRIACOU CONNECT MARKETPLACE v1.26 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1156,3 +1156,32 @@ v1.25 (30 Nov 2026) - Several storefronts (Multiple storefronts plan v2, Phases 
   supabase/storefronts.sql.
 - Tests: ../test/pgstorefronts.mjs (Postgres), ../test/storefronts_flow.js with mock_storefronts.js (mocked Supabase,
   1366px and 390px screenshots in screens/v1_25/).
+
+v1.26 (30 Nov 2026) - Storefront look: themes and layouts per storefront (Multiple storefronts plan v2, Phase D)
+- SQL: run supabase/storefront_looks.sql in Supabase AFTER storefronts.sql (idempotent, safe to re-run). If storefronts.sql is
+  ever run again, run storefront_looks.sql again after it (it adds the "look" to the storefront data). Not yet run live.
+- Themes and layouts only. There is NO vendor HTML or CSS anywhere. A look is a theme, two fonts and a layout picked from fixed
+  lists, a banner on/off switch, optional tagline and https photo links (as in v1.22), and a section order. The page turns these
+  into CSS classes and CSS variables itself (look.js); colours are set with style.setProperty only after a #rrggbb check.
+- Each storefront has its own look (table storefront_looks, one row per storefront). No row = Classic: the storefront looks
+  exactly as in v1.25, so every existing shop keeps its current appearance until the owner changes it.
+- Colour themes: Classic, Ocean, Lagoon, Sunset, Spice, Forest, Sand, Midnight (dark), High contrast, and Custom colours.
+  Custom: an accent and a background from a safe palette, the colour picker or typed hex (#rrggbb only, checked in the page and
+  in the database). Text and button text are always near-black or white, whichever is clearer.
+- Contrast (high contrast as Daniel asked; checked live in the editor and again in the database, which refuses a failing look):
+  text on the background at least 7:1 (WCAG AAA), button text on the accent at least 4.5:1, accent on the background at least
+  3:1. Every preset theme passes. A failing custom look shows a red warning with the numbers and cannot be saved.
+- Layouts: Automatic (as now), Photo grid, List, Large photos, Compact. Fonts (headings and text separately): Site fonts,
+  Modern sans, Classic serif, Friendly, Elegant, Typewriter (web-safe font lists, nothing downloaded).
+- Template storefronts (Pizzeria, Restaurant and the rest) keep their own design, menu, deals, Pizza Builder and ordering; the
+  look adds its colours, fonts and item layout on top (Photo grid and Large photos show each item's photo), its own tagline,
+  banner and logo if set (else the shop's), banner on/off, and its own order for the menu sections. Custom layouts (the paid
+  bespoke service) ignore the look.
+- Standard storefronts: the look can add a banner photo and a tagline above the products.
+- Storefront tab: a Look box for the chosen storefront (owner and sub-admins see it; only the owner can save, as with the v1.22
+  look settings) with a live preview that updates before saving, Save look and Back to Classic. Available on every plan.
+- vendor.html?id=<shop> now loads the shop's main storefront first (its look and, if set, its chosen product list); if that
+  fails the page shows as before.
+- Version label v1.26 in the banner, footer and service worker (cache bumped). New files: look.js, supabase/storefront_looks.sql.
+- Tests: ../test/pglooks.mjs (Postgres), ../test/looks_flow.js with mock_looks.js (mocked Supabase, 1366px and 390px
+  screenshots in screens/v1_26/).

@@ -35,14 +35,14 @@ const quoteHtml=q=>{
 
 async function mount(el,o){
  const {sb,vendor}=o;
- let D=null,sel=null,msg=null,prods=null,quote=null,pq='';
+ let D=null,sel=null,msg=null,prods=null,quote=null,pq='',lookMsg=null;
  const key='cc_sf_sel_'+vendor.id;
  const say=(t,ok)=>{msg={t,ok}};
  const load=async()=>{
   const r=await sb.rpc('vendor_storefronts',{p_vendor:vendor.id});
   if(r.error){D=null;el.innerHTML=notOn(r.error.message)?'':'<div class="notice err">Storefronts did not load: '+esc(fixErr(r.error.message))+'</div>';return false}
   D=r.data;
-  if(!prods&&(D.can_edit)){const p=await sb.from('products').select('id,name,active,stock_qty').eq('vendor_id',vendor.id).order('name').limit(1000);prods=p.error?[]:(p.data||[])}
+  if(!prods&&(D.can_edit)){const p=await sb.from('products').select('id,name,active,stock_qty,price_xcd,image_url,description,featured').eq('vendor_id',vendor.id).order('name').limit(1000);prods=p.error?[]:(p.data||[])}
   try{sel=sel||localStorage.getItem(key)}catch(e){}
   if(!D.storefronts.some(s=>s.id===sel))sel=(D.storefronts[0]||{}).id||null;
   return true};
@@ -55,12 +55,12 @@ async function mount(el,o){
     <div class="sfm-acts">${live?`<a class="btn ghost sm" id="sfm-open" href="${esc(pageUrl(s))}" target="_blank" rel="noopener">Open public page</a>`:''}
     ${own&&!s.is_primary&&s.status==='live'?'<button type="button" class="btn ghost sm" id="sfm-pause">Pause</button>':''}${own&&s.status==='paused'?'<button type="button" class="btn sm" id="sfm-resume">Reopen</button>':''}</div></div>
    ${s.is_primary||['live','paused'].includes(s.status)?`<p class="sfm-sales"><b>Last 30 days:</b> ${sl.orders} order${sl.orders===1?'':'s'} · ${xcd(sl.sales_xcd)} <a href="#orders" class="muted">See orders</a></p>`:''}
-   ${s.is_primary?'<p class="muted">Your main storefront is your shop page as it has always been (vendor.html?id=…). Its template and look are set further down this tab.</p>':''}
+   ${s.is_primary?'<p class="muted">Your main storefront is your shop page as it has always been (vendor.html?id=…). Its template and shop-wide settings are further down this tab; its own look (colours, fonts, layout) is just below.</p>':''}
    ${s.status==='pending'?`<p class="notice">Waiting for Carriacou Connect to approve.${s.quote?(s.quote.included?' No fee (Enterprise).':s.quote.fee_set?' Quoted one-off fee: <b>'+money(s.quote.total_cents)+'</b>.':' The fee is confirmed on approval.'):''}${own?' <button type="button" class="btn ghost sm" id="sfm-cancel">Cancel request</button>':''}</p>`:''}
    ${s.status==='awaiting_payment'?`<p class="notice">Approved. <b>${money(b.invoice_cents)}</b> is invoiced${b.from_funds_cents>0?' ('+money(b.from_funds_cents)+' already taken from CC Cash)':''}. It opens as soon as this is paid.${D.can_pay?' <button type="button" class="btn sm" id="sfm-pay">Pay from CC Cash</button>':''}</p>`:''}
    ${s.status==='denied'?`<p class="notice err">Denied: ${esc(s.deny_reason||'')}</p>`:''}
    ${!s.is_primary&&s.status==='live'&&s.grace_until?`<p class="notice">Your plan now allows ${D.max} storefront${D.max===1?'':'s'}. ${new Date(s.grace_until)>new Date()?'This one stays open until '+esc(dOnly(s.grace_until))+', then closes until you upgrade.':'It is closed to shoppers until you upgrade.'} <a href="tiers.html">See plans</a></p>`:''}
-   ${ed?detailsHtml(s)+productsHtml(s)+stockHtml(s):''}
+   ${ed?detailsHtml(s)+(C.look&&('look' in s)?'<div id="sfm-look" class="sfm-look"></div>':'')+productsHtml(s)+stockHtml(s):''}
   </div>`};
  const detailsHtml=s=>`<form class="sfs-box" id="sfm-det" novalidate><h4>Details</h4><fieldset>
    <label>Name<input id="sfm-name" maxlength="80" value="${esc(s.name)}" required></label>
@@ -114,6 +114,8 @@ async function mount(el,o){
  const run=async(fn,okText)=>{try{const r=await fn();if(r.error){say(fixErr(r.error.message),false)}else{if(okText)say(okText,true);await load()}}catch(e){say(fixErr(e.message),false)}draw()};
  const getQuote=async()=>{const t=(el.querySelector('#sfa-tpl')||{}).value||'';const r=await sb.rpc('storefront_fee_quote',{p_vendor:vendor.id,p_template:t||null});quote=r.error?null:r.data;const b=el.querySelector('#sfa-quote');if(b)b.innerHTML=quoteHtml(quote)};
  const wire=()=>{const $=q=>el.querySelector(q);const s=D.storefronts.find(x=>x.id===sel);
+  // v1.26: this storefront's own look (look.js), with a live preview; only the owner can save it
+  const lk=$('#sfm-look');if(lk&&s){const note=lookMsg;lookMsg=null;C.look.editor(lk,{sb,vendor,storefront:s,products:prods,canEdit:!!D.can_request,note,onSaved:async(d,t)=>{lookMsg={t,ok:true};await load();draw();const b=el.querySelector('#sfm-look');if(b&&b.scrollIntoView)b.scrollIntoView({block:'start'})}})}
   el.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{sel=b.dataset.sel;try{localStorage.setItem(key,sel)}catch(e){}pq='';draw();const nb=el.querySelector('[data-sel="'+sel+'"]');if(nb)nb.focus()});
   if($('#sfm-cancel'))$('#sfm-cancel').onclick=()=>{if(confirm('Cancel this storefront request?'))run(()=>sb.rpc('storefront_request_cancel',{p_storefront:s.id}),'Request cancelled.')};
   if($('#sfm-pay'))$('#sfm-pay').onclick=()=>run(()=>sb.rpc('storefront_invoice_pay',{p_storefront:s.id}),'Paid from CC Cash. Your storefront is open.');

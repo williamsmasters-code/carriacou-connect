@@ -1,4 +1,4 @@
-// v1.17 shop layout switch. v1.25: extra storefronts (ctx.storefront) use their own page type; custom layouts stay on the main storefront. v1.22: a third kind, TEMPLATE (storefront.js), between default and custom.
+// v1.17 shop layout switch. v1.26: the storefront look (look.js) is applied on top of templates; custom layouts ignore it. v1.25: extra storefronts (ctx.storefront) use their own page type; custom layouts stay on the main storefront. v1.22: a third kind, TEMPLATE (storefront.js), between default and custom.
 // Public: CC.shopLayout.render(el, ctx, renderDefault) — if the shop is set to a CUSTOM layout, loads
 //   /custom/<slug>/layout.css (optional) and /custom/<slug>/layout.js, then calls the layout's render(el, ctx).
 //   Any problem (no SQL yet, missing file, script error, timeout, render throws) falls back to the default layout.
@@ -30,11 +30,14 @@ async function renderTemplate(el,ctx,renderDefault,L,pre){
   }
   if(!key||!TKEY.test(key))throw new Error('no live template');
   el.innerHTML='';el.classList.add('template-layout','tl-'+key);document.body.classList.add('has-template-layout');
-  C.storefront.render(el,ctx,info,{template:key,previewNote:note});
+  // v1.26: the storefront's own look (look.js) goes on top: tagline/banner/logo/section order first, then colours, fonts and item layout.
+  const LK=ctx.storefront&&ctx.storefront.look||null,LO=C.look&&LK?C.look:null;
+  C.storefront.render(el,ctx,LO?LO.adjustInfo(info,LK):info,{template:key,previewNote:note,photos:LO?LO.photos(LK):false});
+  if(C.look)C.look.apply(el,LK,{kind:'template'});
   return {mode:'template',template:key}
  }catch(e){
   if(L)console.warn('Storefront template failed, using the default layout:',e&&e.message||e);
-  el.classList.remove('template-layout');document.body.classList.remove('has-template-layout');el.innerHTML='';
+  if(C.look)C.look.clear(el);el.classList.remove('template-layout');document.body.classList.remove('has-template-layout');el.innerHTML='';
   renderDefault();if(L)window.__layoutFallback=(window.__layoutFallback||0)+1;return {mode:'default',fallback:!!L,error:String(e&&e.message||e)}}
 }
 async function render(el,ctx,renderDefault){
@@ -51,7 +54,7 @@ async function render(el,ctx,renderDefault){
   css.onerror=()=>{css&&css.remove()};document.head.appendChild(css);   // css is optional
   if(!REG[L.slug])await loadScript(base+'layout.js',6000);
   const def=REG[L.slug];if(!def||typeof def.render!=='function')throw new Error('layout.js did not call CC.registerLayout("'+L.slug+'", …)');
-  el.innerHTML='';el.classList.add('custom-layout','cl-'+L.slug);document.body.classList.add('has-custom-layout');
+  if(C.look)C.look.clear(el);el.innerHTML='';el.classList.add('custom-layout','cl-'+L.slug);   // v1.26: bespoke layouts ignore the storefront lookdocument.body.classList.add('has-custom-layout');
   await def.render(el,Object.assign({slug:L.slug,renderDefault},ctx));
   return {mode:'custom',slug:L.slug}
  }catch(e){

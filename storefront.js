@@ -1,6 +1,7 @@
 // v1.22 Storefront templates (Phase 1): the public template shop page.
 // v1.24 (Phase 3): the deals and specials strip (shop_promos), Sold out today on whole items, a Build your own pizza card on Pizzeria
 //   shops (the Pizza Builder in pizza.js), and the printed menu adds the option price table (e.g. Toppings: Small EC$2 · Large EC$4) and deals.
+// v1.26: opts.photos (the storefront look's Photo grid / Large photos layouts) adds each item's photo (ctx.helpers.img).
 // CC.storefront.render(el, ctx, info, opts) draws a template shop: banner + logo, tagline, accent colour, open-now badge,
 //   ready time, shop sections (menu sections, category tiles or aisles), "Other items", Add to cart, opening hours,
 //   and a printable / shareable menu with a QR code. ctx is the same object custom layouts get (see custom/example/layout.js).
@@ -57,7 +58,7 @@ function render(el,ctx,info,opts){
  opts=opts||{};const H=ctx.helpers,s=info.settings||{},key=opts.template||info.template,T=TEMPLATES[key]||TEMPLATES.restaurant;
  const b=badge(info.hours),rl=readyLine(info),gs=groups(ctx,info),blocked=!!(rl&&rl.closed);
  const anchor=g=>'sf-sec-'+String(g.id).replace(/[^a-z0-9-]/gi,'');
- const item=p=>`<article class="sf-item" id="sf-item-${esc(String(p.id).replace(/[^a-z0-9-]/gi,''))}"><div class="sf-txt"><h3><a href="${esc(H.productUrl(p.id))}">${esc(p.name)}</a>${p.featured?' <span class="sf-star">★</span>':''}</h3>${p.description?`<p>${esc(p.description)}</p>`:''}</div><div class="sf-buy"><b>${esc(H.xcd(p.price))}</b><button type="button" class="btn sf-add" data-add="${esc(p.id)}"${blocked?' disabled title="The shop is closed right now"':''}>${blocked?'Closed':'Add'}</button></div></article>`;
+ const item=p=>`<article class="sf-item${opts.photos&&H.img?' sf-hasph':''}" id="sf-item-${esc(String(p.id).replace(/[^a-z0-9-]/gi,''))}">${opts.photos&&H.img?`<a class="sf-ph" href="${esc(H.productUrl(p.id))}" tabindex="-1" aria-hidden="true">${H.img(p)}</a>`:''}<div class="sf-txt"><h3><a href="${esc(H.productUrl(p.id))}">${esc(p.name)}</a>${p.featured?' <span class="sf-star">★</span>':''}</h3>${p.description?`<p>${esc(p.description)}</p>`:''}</div><div class="sf-buy"><b>${esc(H.xcd(p.price))}</b><button type="button" class="btn sf-add" data-add="${esc(p.id)}"${blocked?' disabled title="The shop is closed right now"':''}>${blocked?'Closed':'Add'}</button></div></article>`;
  const nav=gs.length>1?(T.style==='tiles'
    ?`<nav class="sf-tiles" aria-label="Categories">${gs.map(g=>`<a class="sf-tile" href="#${anchor(g)}"><b>${esc(g.name)}</b><small>${g.items.length} item${g.items.length===1?'':'s'}</small></a>`).join('')}</nav>`
    :`<nav class="sf-chips" aria-label="${T.style==='aisles'?'Aisles':'Menu sections'}">${gs.map(g=>`<a href="#${anchor(g)}">${esc(g.name)}</a>`).join('')}</nav>`):'';

@@ -66,14 +66,19 @@ vendor(sf){const sslug=(qs.get('s')||'').trim().toLowerCase();
 if(sslug&&sf===undefined){const na=()=>{$('#v').innerHTML='<div class="empty"><h3>This storefront is not open right now</h3><p>It may be paused, or the link may be old. <a href="browse.html">Browse the marketplace</a></p></div>'};
  if(!DATA.live||!window.CC.configured){na();return}
  (async()=>{let r=null;try{const sb=await window.CC.client();const x=await sb.rpc('storefront_public',{p_slug:sslug});r=x.error?null:x.data}catch(e){}if(!r||!DATA.vendors.some(v=>v.id===r.vendor_id)){na();return}this.vendor(r)})();return}
+// v1.26: vendor.html?id=<shop> is the main storefront: fetch it first (its own look and product list); any problem shows the page as before.
+if(!sslug&&sf===undefined&&qs.get('id')&&DATA.live&&window.CC.configured&&DATA.vendors.some(x=>x.id===qs.get('id'))){(async()=>{let m=null;try{const sb=await window.CC.client();
+ const r=sb?await Promise.race([sb.rpc('shop_storefronts',{p_vendor_ids:[qs.get('id')]}),new Promise(res=>setTimeout(()=>res(null),4000))]):null;
+ if(r&&!r.error&&Array.isArray(r.data)&&r.data[0]){const all=r.data[0].storefronts||[];m=all.find(s=>s.is_primary)||null;if(m)m=Object.assign({},m,{siblings:all})}}catch(e){}this.vendor(m)})();return}
 const v=DATA.vendors.find(x=>x.id===(sf?sf.vendor_id:qs.get('id')));if(!v){$('#v').innerHTML='<div class="empty"><h3>This business is not available right now</h3><p>It may not be open yet, or it may have paused its shop. <a href="browse.html">Browse the marketplace</a></p></div>';return}
 const xsf=sf&&!sf.is_primary?sf:null,shopName=xsf?xsf.name:v.name;window.CC.sfCurrent=sf||null;
 document.title=shopName+' – Carriacou Connect';
 let ps=DATA.products.filter(p=>p.vendorId===v.id);if(sf&&Array.isArray(sf.product_ids)){const keep=new Set(sf.product_ids);ps=ps.filter(p=>keep.has(p.id))}
 if(sf)sfPick.set(v.id,sf.id);
 const def=()=>{$('#v').innerHTML=`<span class="kicker">${xsf?'Storefront of '+esc(v.name):'Vendor'}</span><h1>${esc(shopName)} ${tierBadge(v.tier)}</h1><p>${esc(v.about)}<br><span class="muted">${xsf?esc([xsf.location_name,xsf.address].filter(Boolean).join(', ')||v.location)+' · '+ps.length+' product'+(ps.length===1?'':'s'):`${esc(v.location)}${/,/.test(v.location||'')?'':', Carriacou'} · ${esc(v.tier)} plan · ${ps.length} of ${DATA.tiers[v.tier]??'unlimited'} product slots used`}</span></p><div class="grid">${ps.map(card).join('')}</div>`};
-const ctx={shop:xsf?Object.assign({},v,{name:xsf.name,location:[xsf.location_name,xsf.address].filter(Boolean).join(', ')||v.location}):v,storefront:sf||null,products:ps,cart:{get:getCart,add:addCart,count:()=>Object.values(getCart()).reduce((a,b)=>a+b,0),refreshBadge:badge},helpers:{esc,card,xcd,productUrl:id=>'product.html?id='+encodeURIComponent(id)}};
-if(window.CC.shopLayout)window.CC.shopLayout.render($('#v'),ctx,def);else def();
+const ctx={shop:xsf?Object.assign({},v,{name:xsf.name,location:[xsf.location_name,xsf.address].filter(Boolean).join(', ')||v.location}):v,storefront:sf||null,products:ps,cart:{get:getCart,add:addCart,count:()=>Object.values(getCart()).reduce((a,b)=>a+b,0),refreshBadge:badge},helpers:{esc,card,xcd,img:p=>img(p),productUrl:id=>'product.html?id='+encodeURIComponent(id)}};
+const defL=()=>{def();if(window.CC.look)window.CC.look.apply($('#v'),sf&&sf.look||null,{kind:'standard'})};   // v1.26: the storefront's own look
+if(window.CC.shopLayout)window.CC.shopLayout.render($('#v'),ctx,defL);else defL();
 // v1.25: a shop with several storefronts shows them as links above the page (the one you are on is marked), with the pickup details.
 if(DATA.live&&window.CC.configured){(async()=>{try{let list=sf?sf.siblings:null,cur=sf;
  if(!list){const sb=await window.CC.client();if(!sb)return;const r=await sb.rpc('shop_storefronts',{p_vendor_ids:[v.id]});if(r.error||!Array.isArray(r.data)||!r.data[0])return;const all=r.data[0].storefronts||[];list=all;cur=all.find(s=>s.is_primary)||null;if(cur&&all.length>1)sfPick.set(v.id,cur.id)}
