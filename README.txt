@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.27 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering)
+CARRIACOU CONNECT MARKETPLACE v1.28 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1245,3 +1245,34 @@ v1.27.1 (1 Dec 2026) - Tighten the shared template check so it is never unknown
 - Version label v1.27.1 in the banner, footer and service worker (cache bumped). New file: supabase/storefront_template_check.sql.
 - Tests: ../test/pgstorefronts.mjs, ../test/pgpizzeria.mjs and ../test/pgrestaurant.mjs (Postgres, including a check that the old
   helper is repaired by this file).
+
+v1.28 (1 Dec 2026) - Food Store template (Storefront templates plan, Phase 5)
+- SQL: run supabase/storefront_foodstore.sql in Supabase AFTER storefront_template_check.sql (idempotent, safe to re-run).
+  Not yet run live. Order: ... storefront_restaurant.sql, storefront_template_check.sql, storefront_foodstore.sql.
+  Re-run dependencies: this file redefines _opt_price (last set by storefront_restaurant.sql), _cart_priced and
+  place_order (storefront_options.sql), _deal_discount, vendor_promos and shop_promos (storefront_pizzeria.sql),
+  and _cart_lines_json / cart_replace_lines (storefront_options.sql). If any of those files is ever run again,
+  run storefront_foodstore.sql again after it. Do not redefine _shop_has_template here; keep the strict true/false
+  helper from storefront_template_check.sql.
+- Food Store tools (shown when the shop's main storefront uses the Food Store template): starter aisles (Produce,
+  Meat and Fish, Dairy, Bakery, Dry Goods, Drinks, Household), sell by the item or by weight (lb or kg, with a
+  step, min and max), pack label, local / chilled / frozen, best-by date, stock display (hidden, exact, or
+  in stock / low / sold out), a limit per order, a shop cap on how much a packed weight can go over the estimate
+  (default 10%, optional per-item override), pickup time slots (off until the shop turns them on), multi-buy
+  deals for items sold by the unit ("3 for EC$10" or "buy 2 get 1 free"), a packing board, and simple insights.
+  Combo deals stay in Deals and specials; multi-buys are listed only in Food Store tools and applied at checkout.
+- Shop page: aisle tiles, badges, a weight stepper, Buy again (signed in), and saved shopping lists.
+- Checkout: if pickup slots are on, the customer must choose a time; if the cart has items sold by weight, they
+  must agree that the price is an estimate. The packed weight is settled later: a heavier pack is capped and any
+  extra on a card order is due on pickup; a lighter pack or an item that is out is taken off / refunded. There
+  are no substitutes — the shop contacts the customer in-app if something is out at packing.
+- Defaults change no existing live prices or behaviour: products stay sold "each"; stock display stays hidden;
+  pickup slots are off until the shop turns them on; chilled/frozen and pack labels are display only; best-by
+  is vendor-set (not auto-expiry); quantity price breaks are not in this release.
+- Client: foodstore.js (vendor, product, cart and checkout pages), foodstore_studio.js (vendor dashboard),
+  hooks in storefront.js, storefront_studio.js, app.js and cc.js, styles in style.css.
+- Version label v1.28 in the banner, footer and service worker (cache bumped; foodstore.js added to the offline
+  shell).
+- Tests: ../test/pgfoodstore.mjs (Postgres) and ../test/foodstore_flow.js with mock_foodstore.js (mocked
+  Supabase, 1366px and 390px screenshots in screens/v1_28/). Existing storefront / Pizzeria / Restaurant /
+  looks / options suites re-run with this file last in the fresh run order.

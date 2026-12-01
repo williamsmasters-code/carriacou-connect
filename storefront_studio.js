@@ -24,7 +24,7 @@ const priceLine=q=>{
 const STATE={pending:['Waiting for approval','wait'],waiting_payment:['Approved: payment needed','pay'],live:['Approved','ok'],denied:['Denied','no'],cancelled:['Cancelled','off']};
 async function mount(el,o){
  const {sb,vendor}=o;const canSec=!!(o.can&&o.can('products_edit'));
- let st=null,info=null,prods=null,msg=null,hours=null,exc=null,secs=null,optsEl=null,pzEl=null,pzKey=null,rsEl=null;
+ let st=null,info=null,prods=null,msg=null,hours=null,exc=null,secs=null,optsEl=null,pzEl=null,pzKey=null,rsEl=null,fsEl=null;
  const say=(t,ok)=>{msg={t,ok}};
  const load=async()=>{
   const r=await sb.rpc('my_template_requests',{p_vendor:vendor.id});
@@ -87,7 +87,7 @@ async function mount(el,o){
    ${(st.requests||[]).length?`<h4>Your template requests</h4><ul class="sfs-reqs">${st.requests.slice(0,6).map(reqHtml).join('')}</ul>`:''}
    <h4>Templates</h4>${tplHtml()}
    <div id="sfs-form"></div>
-   ${setup?`<h3 class="sfs-h">Set up your ${esc(L.label)} storefront</h3>${L.live?'':'<p class="muted">You can set it up now. Shoppers see it once it is switched on.</p>'}<p><a class="btn ghost" href="vendor.html?id=${encodeURIComponent(vendor.id)}&amp;sfpreview=1" target="_blank" rel="noopener">Preview my storefront</a></p>${settingsHtml()}${hoursHtml()}${secHtml()}${L.template_key==='restaurant'?'<div id="sfs-rs"></div>':''}<div id="sfs-pz"></div><div id="sfs-opts"></div>`:''}`;
+   ${setup?`<h3 class="sfs-h">Set up your ${esc(L.label)} storefront</h3>${L.live?'':'<p class="muted">You can set it up now. Shoppers see it once it is switched on.</p>'}<p><a class="btn ghost" href="vendor.html?id=${encodeURIComponent(vendor.id)}&amp;sfpreview=1" target="_blank" rel="noopener">Preview my storefront</a></p>${settingsHtml()}${hoursHtml()}${secHtml()}${L.template_key==='restaurant'?'<div id="sfs-rs"></div>':''}${L.template_key==='food_store'?'<div id="sfs-fs"></div>':''}<div id="sfs-pz"></div><div id="sfs-opts"></div>`:''}`;
   msg=null;wire();
   // v1.23 item options (options_studio.js): mounted once, kept across redraws of this tab
   const ph=el.querySelector('#sfs-opts');if(ph&&C.optionsStudio){if(!optsEl){optsEl=document.createElement('div');optsEl.className='sfs-box ops';optsEl.id='sfs-opts-box';C.optionsStudio.mount(optsEl,{sb,vendor,can:o.can})}ph.replaceWith(optsEl)}
@@ -95,6 +95,8 @@ async function mount(el,o){
   const rsp=el.querySelector('#sfs-rs');if(rsp&&C.restaurantStudio){if(!rsEl){rsEl=document.createElement('div');rsEl.className='sfs-box rss';rsEl.id='sfs-rs-box';
    C.restaurantStudio.mount(rsEl,{sb,vendor,can:o.can,onChange:async()=>{optsEl=null;prods=null;if(await load())draw()}})}rsp.replaceWith(rsEl)}
   // v1.24 Pizzeria tools / Deals and specials (pizzeria_studio.js), above Item options so the Pizza Builder setup comes first
+  const fsp=el.querySelector('#sfs-fs');if(fsp&&C.foodstoreStudio){if(!fsEl){fsEl=document.createElement('div');fsEl.className='sfs-box fss';fsEl.id='sfs-fs-box';
+   C.foodstoreStudio.mount(fsEl,{sb,vendor,can:o.can,onChange:async()=>{optsEl=null;prods=null;if(await load())draw()}})}fsp.replaceWith(fsEl)}
   const pz=el.querySelector('#sfs-pz');if(pz&&C.pizzeriaStudio){if(!pzEl||pzKey!==L.template_key){pzKey=L.template_key;pzEl=document.createElement('div');pzEl.className='sfs-box pzs';pzEl.id='sfs-pz-box';
    C.pizzeriaStudio.mount(pzEl,{sb,vendor,can:o.can,templateKey:L.template_key,onChange:async()=>{optsEl=null;prods=null;if(await load())draw()}})}pz.replaceWith(pzEl)}};
  const run=async(fn,okText)=>{const r=await fn();if(r.error){say(fixErr(r.error.message),false);draw();return null}if(okText)say(okText,true);await load();draw();return r};

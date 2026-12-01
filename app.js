@@ -245,10 +245,12 @@ ${CARD?`<div id="cardbox" hidden>${PG.formHtml()}</div>`:''}</fieldset>
 ${nv>1?`<p class="muted">Your cart has items from ${nv} vendors, so it becomes ${nv} separate orders, one per vendor.</p>`:''}
 <p class="muted">${opts?'Tax is worked out by the server and shown above. They are re-checked when you place the order.':'Prices are re-checked by the server when you place the order.'}</p>${CARD?payNote.replace('(coming soon)','(TEST MODE – no real money)'):payNote}<p><a href="cart.html">Edit cart</a></p></aside></div>`;
 const f=$('#cof'),m=$('#cm');
+if(window.CC&&window.CC.foodstore&&window.CC.foodstore.checkout)try{await window.CC.foodstore.checkout(f)}catch(e){}
 const susp=await window.CC.acctStatus(sb);if(susp.suspended){m.className='notice err';m.textContent=susp.message+' You cannot place orders right now.';m.hidden=false;$('#cgo').disabled=true;$('#cgo').dataset.susp='1'}
 const cleanErr=t=>String(t||'').replace(/^(DELIVERY_PAUSED|CARD_COMING_SOON|WALLET_RETIRED|SHOP_CLOSED|STOREFRONT):\s*/,'').replace(/^ACCOUNT_SUSPENDED:\s*/,'').replace(/^VENDOR_UNAVAILABLE:\s*/,'Sorry, one of the businesses in your cart is not taking orders right now. Remove its items and try again. ');
 const payWallet=()=>!!wal&&f.pay&&f.pay.value==='wallet';
-const planFrom=()=>{if(!opts)return;Object.keys(byV).forEach(v=>{const r=f.querySelector('input[name="ful_'+v+'"]:checked');plan[v].fulfilment=r?r.value:(opts[v].pickup_enabled?'pickup':'delivery');const sel=f.querySelector('#area_'+v);plan[v].area=sel?sel.value:'';const sp=f.querySelector('#sf_'+v);if(sp&&sp.value)plan[v].storefront_id=sp.value;else delete plan[v].storefront_id})};
+const fsFill=p=>{Object.keys(byV).forEach(v=>{p[v]=p[v]||{fulfilment:'pickup',area:''};const sl=f.querySelector('#fs_slot_'+v);if(sl&&sl.value)p[v].pickup_slot_start=sl.value;else delete p[v].pickup_slot_start;const ag=f.querySelector('#fs_agree_'+v);if(ag)p[v].weight_agree=ag.checked?'true':'false'})};
+const planFrom=()=>{if(!opts){fsFill(plan);return}Object.keys(byV).forEach(v=>{const r=f.querySelector('input[name="ful_'+v+'"]:checked');plan[v].fulfilment=r?r.value:(opts[v].pickup_enabled?'pickup':'delivery');const sel=f.querySelector('#area_'+v);plan[v].area=sel?sel.value:'';const sp=f.querySelector('#sf_'+v);if(sp&&sp.value)plan[v].storefront_id=sp.value;else delete plan[v].storefront_id});fsFill(plan)};
 const anyDel=()=>opts?Object.values(plan).some(p=>p.fulfilment==='delivery'):(f.ful&&f.ful.value==='delivery');
 const payWay=()=>{const r=f.querySelector('input[name="pay"]:checked');return r?r.value:'pickup'};
 const syncUI=()=>{planFrom();$('#adl').hidden=!anyDel();if(opts)Object.keys(byV).forEach(v=>{const a=f.querySelector('[data-area="'+v+'"]');if(a)a.hidden=!(plan[v].fulfilment==='delivery'&&opts[v].delivery_model==='zones'&&(opts[v].delivery_zones||[]).length>0)});
@@ -278,7 +280,7 @@ const sync=()=>{syncUI();refreshQuote()};
 f.addEventListener('change',e=>{const t=e.target||{};if((t.id||'').startsWith('sf_')){const vid=t.id.slice(3);sfPick.set(vid,t.value);const n=f.querySelector('#sfn_'+vid);if(n)n.textContent=sfNote((sfo[vid]||[]).find(s=>s.id===t.value))}});
 f.addEventListener('change',e=>{const t=e.target||{};if(opts&&((t.name||'').startsWith('ful_')||(t.id||'').startsWith('area_')))sync();else syncUI()});syncUI();
 const say=t=>{m.className='notice err';m.textContent=t;m.hidden=!t};
-const cartJson=()=>lines.map(l=>l.l?Object.assign({product_id:l.p.id,quantity:l.q},l.l.selections?{selections:l.l.selections}:{},l.l.note?{note:l.l.note}:{}):({product_id:l.p.id,quantity:l.q}));
+const cartJson=()=>lines.map(l=>l.l?Object.assign({product_id:l.p.id,quantity:l.q},l.l.selections?{selections:l.l.selections}:{},l.l.note?{note:l.l.note}:{},l.l.weight?{weight:l.l.weight}:{}):({product_id:l.p.id,quantity:l.q}));
 const setCamp=(c,msg,bad)=>{camp=c;const pm=$('#cpm');pm.className='notice'+(bad?' err':c?' ok':'');pm.textContent=msg||'';pm.hidden=!msg;
  if(opts){refreshQuote();return}
  const disc=c?Number(c.discount_xcd)||0:0;totalCents=Math.round((total-disc)*100);
@@ -309,7 +311,7 @@ f.onsubmit=async e=>{e.preventDefault();say('');planFrom();
  const oargs={p_cart:cartJson(),p_fulfilment:ful,p_contact_phone:ph,p_delivery_address:ful==='delivery'?ad:null,p_notes:$('#cnote').value.trim()||null,p_contact_name:$('#cn').value.trim()||null};
  const typed=$('#cpc').value.trim();
  // v1.20: place_order_v2 (financial_v2.sql) checks pickup/card on the server. Before that file runs, fall back to the old RPCs (pay on pickup only).
- const vplan=opts?plan:Object.fromEntries(Object.keys(byV).map(v=>[v,{fulfilment:ful,area:''}]));
+ const vplan=opts?plan:Object.fromEntries(Object.keys(byV).map(v=>[v,{fulfilment:ful,area:''}]));if(typeof fsFill==='function')fsFill(vplan);
  let r=await sb.rpc('place_order_v2',{p_cart:oargs.p_cart,p_plan:vplan,p_contact_phone:ph,p_notes:oargs.p_notes,p_contact_name:oargs.p_contact_name,p_campaign_code:typed||null,p_payment:payWay(),p_delivery_address:ful==='delivery'?ad:null});
  if(r.error&&/Could not find the function|schema cache/.test(r.error.message||'')&&payWay()==='pickup')r=opts?await sb.rpc('place_order_plan',{p_cart:oargs.p_cart,p_plan:plan,p_contact_phone:ph,p_delivery_address:ful==='delivery'?ad:null,p_notes:oargs.p_notes,p_contact_name:oargs.p_contact_name,p_campaign_code:typed||null}):typed?await sb.rpc('place_order_with_code',{...oargs,p_campaign_code:typed}):await sb.rpc('place_order',oargs);
  if(r.error&&/Could not find the function|schema cache/.test(r.error.message||'')&&payWay()==='card'){say('Paying online by card is coming soon. Choose pay on pickup for now.');btn.disabled=false;btn.textContent='Place order';return}
