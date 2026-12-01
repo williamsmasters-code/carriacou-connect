@@ -14,7 +14,7 @@ function badges(x){
  if(x.is_chilled)a.push('<span class="fs-badge fs-chill">Chilled</span>');
  if(x.is_frozen)a.push('<span class="fs-badge fs-froz">Frozen</span>');
  if(x.pack_label)a.push('<span class="fs-badge">'+esc(x.pack_label)+'</span>');
- if(x.best_by_date)a.push('<span class="fs-badge fs-by">Best by '+esc(dateOnly(x.best_by_date))+'</span>');
+ if(x.best_by_date&&String(x.best_by_date).trim())a.push('<span class="fs-badge fs-by">Best by '+esc(dateOnly(x.best_by_date))+'</span>');
  if(x.stock_level==='sold_out')a.push('<span class="fs-badge fs-out">Sold out</span>');
  else if(x.stock_level==='low')a.push('<span class="fs-badge fs-low">Low stock</span>');
  else if(x.stock_level==='in_stock')a.push('<span class="fs-badge fs-in">In stock</span>');
@@ -156,5 +156,20 @@ async function checkout(root){
  }
 }
 
-C.foodstore={enhance,checkout,badges};
+
+async function productPage(root,productId,vendorId){
+ if(!root||!productId||!vendorId||!C.client)return;
+ try{
+  const sb=await C.client(); if(!sb)return;
+  const r=await sb.rpc('foodstore_page',{p_vendor:vendorId});
+  if(r.error||!r.data||!r.data.is_food_store)return;
+  const x=(r.data.products||{})[productId]; if(!x)return;
+  const html=badges(x); if(!html)return;
+  if(root.querySelector('.fs-badges'))return;
+  const dest=root.querySelector('p:not(.price):not(.muted)')||root.querySelector('h1');
+  if(dest)dest.insertAdjacentHTML('afterend',html);
+ }catch(e){}
+}
+
+C.foodstore={enhance,checkout,badges,productPage};
 })();

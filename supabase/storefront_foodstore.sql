@@ -10,7 +10,7 @@
 -- Payments stay in mock mode: nothing here charges a card. By-weight increases on a card order are due on pickup
 --   (packing_due_xcd). Decreases and removals use the existing mock card refund.
 -- Defaults change no existing live prices or behaviour: products stay sold "each"; stock display stays hidden;
---   pickup slots are off until the shop turns them on; there is no automatic substitution.
+--   pickup slots are off until the shop turns them on; best-by dates are optional; there is no automatic substitution.
 -- =====================================================================================================
 -- =====================================================================================================
 -- 0. Columns and tables (safe defaults)
@@ -21,7 +21,7 @@ alter table public.products add column if not exists weight_step numeric(10,3);
 alter table public.products add column if not exists weight_min numeric(10,3);
 alter table public.products add column if not exists weight_max numeric(10,3);
 alter table public.products add column if not exists max_weight_increase_pct numeric(5,2);
-alter table public.products add column if not exists best_by_date date;
+alter table public.products add column if not exists best_by_date date;  -- optional, no default, not required
 alter table public.products add column if not exists is_local boolean not null default false;
 alter table public.products add column if not exists stock_display text not null default 'hidden';
 alter table public.products add column if not exists is_chilled boolean not null default false;
@@ -1023,7 +1023,7 @@ begin
     wmin := nullif(p->>'weight_min','')::numeric;
     wmax := nullif(p->>'weight_max','')::numeric;
     inc := nullif(p->>'max_weight_increase_pct','')::numeric;
-    best := nullif(p->>'best_by_date','')::date;
+    best := nullif(p->>'best_by_date','')::date;  -- blank or omitted stays empty (optional)
     disp := coalesce(nullif(p->>'stock_display',''), pr.stock_display, 'hidden');
     pack := nullif(btrim(coalesce(p->>'pack_label','')), '');
     mx := nullif(p->>'max_per_order','')::numeric;

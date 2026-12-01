@@ -123,6 +123,7 @@ const gallery=(urls,labs)=>{const real=urls.length>0,n=real?urls.length:3;labs=l
  $('#gprev').onclick=()=>to(cur-1);$('#gnext').onclick=()=>to(cur+1);
  tr.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();to(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();to(cur-1)}})};
 gallery(p.imageUrl?[p.imageUrl]:[],[p.imageLabel]);
+if(window.CC&&window.CC.foodstore&&window.CC.foodstore.productPage)try{await window.CC.foodstore.productPage(document.querySelector('#p .buy'),p.id,p.vendorId)}catch(e){}
 if(DATA.live&&window.CC.configured&&window.CC.reviews){(async()=>{try{const sb=await window.CC.client();let b=document.getElementById('rv-mount');if(!b){b=document.createElement('div');b.id='rv-mount';$('#p').after(b)}await window.CC.reviews.productMount(b,{sb,productId:p.id,vendorId:p.vendorId})}catch(e){}})()}
 if(DATA.live){try{const sb=await window.CC.client();let r=await sb.from('product_images').select('url,position,photo_label').eq('product_id',p.id).order('position',{ascending:true});
  if(r.error&&/photo_label/.test(r.error.message||''))r=await sb.from('product_images').select('url,position').eq('product_id',p.id).order('position',{ascending:true});

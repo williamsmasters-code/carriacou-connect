@@ -1256,7 +1256,7 @@ v1.28 (1 Dec 2026) - Food Store template (Storefront templates plan, Phase 5)
   helper from storefront_template_check.sql.
 - Food Store tools (shown when the shop's main storefront uses the Food Store template): starter aisles (Produce,
   Meat and Fish, Dairy, Bakery, Dry Goods, Drinks, Household), sell by the item or by weight (lb or kg, with a
-  step, min and max), pack label, local / chilled / frozen, best-by date, stock display (hidden, exact, or
+  step, min and max), pack label, local / chilled / frozen, optional best-by date, stock display (hidden, exact, or
   in stock / low / sold out), a limit per order, a shop cap on how much a packed weight can go over the estimate
   (default 10%, optional per-item override), pickup time slots (off until the shop turns them on), multi-buy
   deals for items sold by the unit ("3 for EC$10" or "buy 2 get 1 free"), a packing board, and simple insights.
@@ -1268,7 +1268,8 @@ v1.28 (1 Dec 2026) - Food Store template (Storefront templates plan, Phase 5)
   are no substitutes — the shop contacts the customer in-app if something is out at packing.
 - Defaults change no existing live prices or behaviour: products stay sold "each"; stock display stays hidden;
   pickup slots are off until the shop turns them on; chilled/frozen and pack labels are display only; best-by
-  is vendor-set (not auto-expiry); quantity price breaks are not in this release.
+  is optional (no default, not required) and vendor-set (not auto-expiry; a blank date does not imply the item
+  is perishable — only the chilled/frozen labels mean that); quantity price breaks are not in this release.
 - Client: foodstore.js (vendor, product, cart and checkout pages), foodstore_studio.js (vendor dashboard),
   hooks in storefront.js, storefront_studio.js, app.js and cc.js, styles in style.css.
 - Version label v1.28 in the banner, footer and service worker (cache bumped; foodstore.js added to the offline

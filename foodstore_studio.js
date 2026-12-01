@@ -45,7 +45,7 @@ function mount(el,ctx){
     <p><button type="button" class="btn" id="fs-rules-save" ${data.can_edit?'':'disabled'}>Save pickup times</button></p>
    </div>
    <div class="fss-box"><h4>Items</h4>
-    <p class="muted">Sell by the item or by weight, pack label, local / chilled / frozen, best-by date, stock shown on the shop, and a limit per order. Price itself is still set in Products.</p>
+    <p class="muted">Sell by the item or by weight, pack label, local / chilled / frozen, an optional best-by date, stock shown on the shop, and a limit per order. Price itself is still set in Products.</p>
     <div class="fss-prods">${(data.products||[]).map(p=>prodRow(p,data.can_edit)).join('')||'<p class="muted">No items yet.</p>'}</div>
    </div>
    <div class="fss-box"><h4>Multi-buy deals</h4>
@@ -70,7 +70,7 @@ function mount(el,ctx){
    <label>Max <input data-f="weight_max" value="${esc(p.weight_max||'')}" ${ed?'':'disabled'}></label>
    <label>This item's weight-increase cap (%) <input data-f="max_weight_increase_pct" value="${esc(p.max_weight_increase_pct||'')}" placeholder="shop default" ${ed?'':'disabled'}></label>
    <label>Pack label <input data-f="pack_label" maxlength="40" value="${esc(p.pack_label||'')}" ${ed?'':'disabled'}></label>
-   <label>Best by <input data-f="best_by_date" type="date" value="${esc(p.best_by_date||'')}" ${ed?'':'disabled'}></label>
+   <label>Best by (optional) <input data-f="best_by_date" type="date" value="${esc(p.best_by_date||'')}" ${ed?'':'disabled'}></label>
    <label>Stock on the shop <select data-f="stock_display" ${ed?'':'disabled'}><option value="hidden"${(p.stock_display||'hidden')==='hidden'?' selected':''}>Hidden</option><option value="exact"${p.stock_display==='exact'?' selected':''}>Exact amount</option><option value="level"${p.stock_display==='level'?' selected':''}>In stock / Low / Sold out</option></select></label>
    <label>Max per order <input data-f="max_per_order" value="${esc(p.max_per_order||'')}" ${ed?'':'disabled'}></label>
    <label class="chk"><input type="checkbox" data-f="is_local" ${p.is_local?'checked':''} ${ed?'':'disabled'}> Local</label>
