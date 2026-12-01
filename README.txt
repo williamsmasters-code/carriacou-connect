@@ -1215,8 +1215,10 @@ v1.27 (30 Nov 2026) - Restaurant template (Storefront templates plan v8, Phase 4
   quoted prices, pay on pickup. Catering orders show a Catering pill in Orders and their own group in the Kitchen view.
   Staff (no Storefront tab) see the catering requests in the Orders tab and can reply or decline but not send quotes.
 - Pizzeria half-and-half prices (Pizzeria studio > Half-and-half prices, per topping group, owner or sub-admin):
-  (a) Half price: each half topping costs half the topping price.
-  (b) Full price: each half topping costs the full price (this is how every shop is charged today, so it stays the default).
+  (a) Half price: each half topping costs half the topping price. THE DEFAULT (Daniel, 1 Dec 2026), also for existing
+      pizzerias: running the SQL moves every topping group the shop has not set to half price (up to v1.26 a half topping cost
+      the full price). A choice the shop saves is kept when the SQL is run again (option_groups.half_mode_set).
+  (b) Full price: each half topping costs the full price (how it worked up to v1.26).
   (c) Paired halves: one half topping on each side are paired and charged as one topping at the higher or the lower of the
       two prices (the shop chooses); an unpaired half is charged at half or full price (the shop chooses).
   (d) Custom: the shop types a half price for each topping; a blank one is half price.

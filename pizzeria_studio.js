@@ -15,7 +15,7 @@ const toLocal=d=>{if(!d)return '';const x=new Date(d);const p=new Intl.DateTimeF
 const fromLocal=v=>v?v+':00-04:00':null;   // Carriacou time (AST, no daylight saving)
 // v1.27 half-and-half topping prices (one setting per group that allows halves; the server applies it to every order)
 const HM={full:'Full price',half:'Half price',paired:'Paired halves',custom:'Your own half prices'};
-const hmText=g=>g.half_mode==='paired'?`Paired halves · ${g.half_pair_rule==='lesser'?'lesser':'greater'} price · unpaired half at ${g.half_unpaired==='full'?'full':'half'} price`:HM[g.half_mode||'full'];
+const hmText=g=>g.half_mode==='paired'?`Paired halves · ${g.half_pair_rule==='lesser'?'lesser':'greater'} price · unpaired half at ${g.half_unpaired==='full'?'full':'half'} price`:HM[g.half_mode||'half'];
 const partsText=d=>(d.slots||[]).map(s=>s.qty+' × '+s.label).join(' + ');
 async function mount(el,o){
  const {sb,vendor}=o;const pizzeria=o.templateKey==='pizzeria';const canAn=!!(o.can&&o.can('analytics'));
@@ -49,13 +49,13 @@ async function mount(el,o){
   const hv=x=>{const p=wholeP(g,x);if(h.mode==='full')return p;if(h.mode==='half')return r2(p/2);const c=h.custom[x.id];return c!==''&&c!=null&&!isNaN(+c)?+c:r2(p/2)};
   const t=h.mode==='paired'?(h.pair_rule==='lesser'?Math.min(pa,pb):Math.max(pa,pb)):hv(a)+hv(b);
   return `<p class="pz-hex" role="note">Example${g.price_mode==='per_size'?' (largest size)':''}: <b>${esc(a.name)}</b> on the left (${xcd(pa)} whole) + <b>${esc(b.name)}</b> on the right (${xcd(pb)} whole) = <b>${xcd(t)}</b> for the two halves${h.mode==='paired'?' (charged as one topping)':''}.</p>`};
- const halfHtml=()=>!pizzeria||!halfGroups().length?'':`<details class="pz-sec" id="pz-half"><summary><b>Half-and-half prices</b> ${halfGroups().map(g=>`<span class="sfs-pill ok">${esc(g.name)}: ${esc(HM[g.half_mode||'full'])}</span>`).join(' ')}</summary>
+ const halfHtml=()=>!pizzeria||!halfGroups().length?'':`<details class="pz-sec" id="pz-half"><summary><b>Half-and-half prices</b> ${halfGroups().map(g=>`<span class="sfs-pill ok">${esc(g.name)}: ${esc(HM[g.half_mode||'half'])}</span>`).join(' ')}</summary>
   <p>Choose what a topping costs when a customer puts it on only one half of the pizza. The same rule is used for the price in the Pizza Builder and for the order total.</p>
-  ${halfGroups().map(g=>{const h=hEd[g.id]||(hEd[g.id]={mode:g.half_mode||'full',pair_rule:g.half_pair_rule||'greater',unpaired:g.half_unpaired||'half',custom:Object.fromEntries(g.options.map(x=>[x.id,x.half_price_xcd==null?'':String(x.half_price_xcd)]))});
+  ${halfGroups().map(g=>{const h=hEd[g.id]||(hEd[g.id]={mode:g.half_mode||'half',pair_rule:g.half_pair_rule||'greater',unpaired:g.half_unpaired||'half',custom:Object.fromEntries(g.options.map(x=>[x.id,x.half_price_xcd==null?'':String(x.half_price_xcd)]))});
    const dis=ed(S)?'':' disabled';
    return `<form class="pz-hf" data-hg="${esc(g.id)}"><fieldset${dis}><legend><b>${esc(g.name)}</b> <small class="muted">now: ${esc(hmText(g))}</small></legend>
-   ${[['full','Full price per half','A topping on one half costs the same as on the whole pizza (how it worked before; the default).'],
-      ['half','Half price per half','A topping on one half costs half its price (rounded to the cent).'],
+   ${[['half','Half price per half','A topping on one half costs half its price, rounded to the cent (the default).'],
+      ['full','Full price per half','A topping on one half costs the same as on the whole pizza (how it worked before v1.27).'],
       ['paired','Paired halves','A left-half topping and a right-half topping are charged as one topping.'],
       ['custom','Your own half price for each topping','Type a half price for any topping; blank means half its price.']].map(([k,t,d])=>`<label class="pz-hm"><input type="radio" name="hm_${esc(g.id)}" value="${k}"${h.mode===k?' checked':''}> <b>${t}</b><small>${d}</small></label>`).join('')}
    ${h.mode==='paired'?`<div class="pz-row"><label>Charge the pair at the<select data-hpr><option value="greater"${h.pair_rule==='greater'?' selected':''}>greater (dearer) of the two prices</option><option value="lesser"${h.pair_rule==='lesser'?' selected':''}>lesser (cheaper) of the two prices</option></select></label>

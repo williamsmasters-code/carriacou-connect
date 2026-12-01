@@ -14,12 +14,12 @@ const PL={whole:'Whole',left:'Left half',right:'Right half'};
 const HALF_NOTE='A topping on one half costs the same as on the whole pizza.';
 // v1.27: the shop chooses how half toppings are priced (full, half, paired halves or its own half prices). The note says which;
 //   the per-half charges shown come from the server's own pricing of this pizza.
-const halfNote=g=>{const m=g.half_mode||'full';
+const halfNote=g=>{const m=g.half_mode||'half';
  if(m==='half')return 'A topping on one half costs half its price.';
  if(m==='custom')return 'Each topping has its own half price (shown as ½).';
  if(m==='paired')return `Halves are paired: a topping on the left and a different one on the right are charged as one topping, at the ${g.half_pair_rule==='lesser'?'cheaper':'dearer'} of the two prices. A half with no partner costs ${g.half_unpaired==='full'?'its full price':'half its price'}.`;
  return HALF_NOTE};
-const halfOf=(g,x,p)=>{const m=g.half_mode||'full';if(m==='half')return Math.round(p*50)/100;if(m==='custom')return x.half_price_xcd!=null?Number(x.half_price_xcd):Math.round(p*50)/100;return null};
+const halfOf=(g,x,p)=>{const m=g.half_mode||'half';if(m==='half')return Math.round(p*50)/100;if(m==='custom')return x.half_price_xcd!=null?Number(x.half_price_xcd):Math.round(p*50)/100;return null};
 function halfBreak(last,g){const s=((last&&last.ok&&last.selections)||[]).filter(x=>x.group_id===g.id&&x.placement!=='whole');if(!s.length)return '';
  return `<ul class="pz-hb" aria-label="Half topping prices">${s.map(x=>`<li><span>${esc(PL[x.placement])}: ${esc(x.option)}</span><b>${x.free?'Free':x.paired_with?(Number(x.price_xcd)>0?xcd(x.price_xcd)+' <small>pair with '+esc(x.paired_with)+'</small>':'<small>in the pair</small>'):xcd(x.price_xcd)}</b></li>`).join('')}</ul>`}
 const fits=P=>P&&P.template==='pizzeria'&&P.preset_mode!=='locked'&&(P.groups||[]).some(g=>g.is_size||g.allow_half);

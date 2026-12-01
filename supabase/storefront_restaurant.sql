@@ -166,15 +166,21 @@ revoke all on function public._rs_menu_block(uuid, uuid) from public, anon, auth
 
 -- =====================================================================================================
 -- 1. Pizzeria: half-and-half topping prices, chosen by the shop per topping group (groups that allow halves).
---   half_mode 'full'   : a topping on one half costs the full topping price (what every shop charged up to v1.26; stays the default)
---             'half'   : a topping on one half costs half the topping price (rounded to the cent)
+--   half_mode 'half'   : a topping on one half costs half the topping price (rounded to the cent). THE DEFAULT (Daniel, 1 Dec 2026):
+--                        it also applies to existing pizzerias, which charged the full price up to v1.26.
+--             'full'   : a topping on one half costs the full topping price
 --             'paired' : a left-half topping and a right-half topping are charged as ONE topping, at the GREATER or the LESSER
 --                        of the two prices (half_pair_rule). Pairs: dearest left with dearest right, next with next...
 --                        A half with no partner costs half or full price (half_unpaired).
 --             'custom' : each topping has its own half price (option_items.half_price_xcd); blank = half the topping price.
 --   Free picks stay free whatever the mode. The server prices every order line with _opt_price; the browser never sends a price.
 -- =====================================================================================================
-alter table public.option_groups add column if not exists half_mode text not null default 'full';
+alter table public.option_groups add column if not exists half_mode text not null default 'half';
+alter table public.option_groups alter column half_mode set default 'half';
+-- half_mode_set: true once the shop has saved a half-price choice. Groups the shop never set follow the default (half price);
+-- re-running this file never changes a choice the shop made.
+alter table public.option_groups add column if not exists half_mode_set boolean not null default false;
+update public.option_groups set half_mode = 'half' where not half_mode_set and half_mode <> 'half';
 alter table public.option_groups add column if not exists half_pair_rule text not null default 'greater';
 alter table public.option_groups add column if not exists half_unpaired text not null default 'half';
 alter table public.option_items add column if not exists half_price_xcd numeric(10,2);
@@ -419,7 +425,7 @@ begin
        where id = k::uuid;
     end loop;
   end if;
-  update public.option_groups set half_mode = m, half_pair_rule = pr, half_unpaired = un, updated_at = now() where id = g.id;
+  update public.option_groups set half_mode = m, half_mode_set = true, half_pair_rule = pr, half_unpaired = un, updated_at = now() where id = g.id;
   return public._opt_group_json(g.id, null, true);
 end $$;
 revoke all on function public.vendor_option_half_pricing_save(uuid, uuid, jsonb) from public, anon;
