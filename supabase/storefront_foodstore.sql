@@ -200,6 +200,7 @@ revoke all on function public._fs_inc_pct(uuid, uuid) from public, anon, authent
 
 drop function if exists public._opt_price(uuid, jsonb, text);
 drop function if exists public._opt_price(uuid, jsonb, text, numeric);
+drop function if exists public._opt_price(uuid, jsonb, text, numeric, numeric);
 create or replace function public._opt_price(p_product uuid, p_sel jsonb, p_note text default null, p_weight numeric default null) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare

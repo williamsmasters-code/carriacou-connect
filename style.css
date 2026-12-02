@@ -1233,3 +1233,14 @@ a.rolechip{text-decoration:none;cursor:pointer}a.rolechip:hover,a.rolechip:focus
 .vd-renq ul{list-style:none;padding:0;margin:.4rem 0 0}
 .vd-renq li{border-top:1px solid #0b3d4d22;padding:.5rem 0}
 .vd-renq li:first-child{border-top:0}
+
+/* v1.29 Building Supplies */
+.bs-badge{display:inline-block;margin:.15rem .25rem 0 0;padding:.1rem .4rem;border-radius:999px;background:#e8f0f2;font-size:.8rem}
+.bs-badge.bs-heavy{background:#f4e4d4}.bs-badge.bs-out{background:#f6d6d6}.bs-badge.bs-low{background:#f7e7c6}.bs-badge.bs-in{background:#d7eedd}.bs-badge.bs-brk{background:#e3eaf8}
+.bs-badges{margin:.35rem 0 0}.bs-len,.bs-calc,.bs-lists,.bs-check,.bss-box{margin:.8rem 0}
+.bs-len label,.bs-calc-form label,.bss-prod label{display:block;margin:.3rem 0}
+.bs-trade{color:#0b3d4d;font-weight:600}.bs-trade-note{margin:.4rem 0}
+.bss-box,.bs-check,.bs-calc,.bs-lists{border:1px solid #0b3d4d22;border-radius:14px;padding:.8rem 1rem;background:#f7fafb}
+.bss-prod,.bss-q{border-top:1px solid #0b3d4d22;padding:.5rem 0}.bss-prod:first-child,.bss-q:first-child{border-top:0}
+.bs-days,.bs-calc-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}
+.sf-building-supplies .sf-chips.bs-cats{flex-wrap:wrap}

@@ -94,6 +94,7 @@ function render(el,ctx,info,opts){
  // v1.27 Restaurant: menus by time of day, dietary marks and filter, catering (restaurant.js)
  if(key==='restaurant'&&C.restaurant&&!opts.previewNote&&ctx.sb!==null)C.restaurant.enhance(el,ctx,{ready:optDone});
  if(key==='food_store'&&C.foodstore&&!opts.previewNote&&ctx.sb!==null)C.foodstore.enhance(el,ctx,{ready:optDone});
+ if(key==='building_supplies'&&C.building&&!opts.previewNote&&ctx.sb!==null)C.building.enhance(el,ctx,{ready:optDone});
  el.querySelectorAll('img.sf-banner,img.sf-logo').forEach(i=>i.onerror=()=>{if(i.classList.contains('sf-banner'))i.closest('.sf-hero').classList.remove('has-banner');i.remove()});   // broken photo link: just hide it
  el.querySelector('.sf-print').onclick=()=>printMenu(ctx,info,gs,key);
  el.querySelector('.sf-share').onclick=()=>share(el.querySelector('.sf-sharebox'),ctx);

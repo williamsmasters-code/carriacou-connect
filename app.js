@@ -124,6 +124,7 @@ const gallery=(urls,labs)=>{const real=urls.length>0,n=real?urls.length:3;labs=l
  tr.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();to(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();to(cur-1)}})};
 gallery(p.imageUrl?[p.imageUrl]:[],[p.imageLabel]);
 if(window.CC&&window.CC.foodstore&&window.CC.foodstore.productPage)try{await window.CC.foodstore.productPage(document.querySelector('#p .buy'),p.id,p.vendorId)}catch(e){}
+if(window.CC&&window.CC.building&&window.CC.building.productPage)try{await window.CC.building.productPage(document.querySelector('#p .buy'),p.id,p.vendorId)}catch(e){}
 if(DATA.live&&window.CC.configured&&window.CC.reviews){(async()=>{try{const sb=await window.CC.client();let b=document.getElementById('rv-mount');if(!b){b=document.createElement('div');b.id='rv-mount';$('#p').after(b)}await window.CC.reviews.productMount(b,{sb,productId:p.id,vendorId:p.vendorId})}catch(e){}})()}
 if(DATA.live){try{const sb=await window.CC.client();let r=await sb.from('product_images').select('url,position,photo_label').eq('product_id',p.id).order('position',{ascending:true});
  if(r.error&&/photo_label/.test(r.error.message||''))r=await sb.from('product_images').select('url,position').eq('product_id',p.id).order('position',{ascending:true});
@@ -247,10 +248,11 @@ ${nv>1?`<p class="muted">Your cart has items from ${nv} vendors, so it becomes $
 <p class="muted">${opts?'Tax is worked out by the server and shown above. They are re-checked when you place the order.':'Prices are re-checked by the server when you place the order.'}</p>${CARD?payNote.replace('(coming soon)','(TEST MODE – no real money)'):payNote}<p><a href="cart.html">Edit cart</a></p></aside></div>`;
 const f=$('#cof'),m=$('#cm');
 if(window.CC&&window.CC.foodstore&&window.CC.foodstore.checkout)try{await window.CC.foodstore.checkout(f)}catch(e){}
+if(window.CC&&window.CC.building&&window.CC.building.checkout)try{await window.CC.building.checkout(f)}catch(e){}
 const susp=await window.CC.acctStatus(sb);if(susp.suspended){m.className='notice err';m.textContent=susp.message+' You cannot place orders right now.';m.hidden=false;$('#cgo').disabled=true;$('#cgo').dataset.susp='1'}
 const cleanErr=t=>String(t||'').replace(/^(DELIVERY_PAUSED|CARD_COMING_SOON|WALLET_RETIRED|SHOP_CLOSED|STOREFRONT):\s*/,'').replace(/^ACCOUNT_SUSPENDED:\s*/,'').replace(/^VENDOR_UNAVAILABLE:\s*/,'Sorry, one of the businesses in your cart is not taking orders right now. Remove its items and try again. ');
 const payWallet=()=>!!wal&&f.pay&&f.pay.value==='wallet';
-const fsFill=p=>{Object.keys(byV).forEach(v=>{p[v]=p[v]||{fulfilment:'pickup',area:''};const sl=f.querySelector('#fs_slot_'+v);if(sl&&sl.value)p[v].pickup_slot_start=sl.value;else delete p[v].pickup_slot_start;const ag=f.querySelector('#fs_agree_'+v);if(ag)p[v].weight_agree=ag.checked?'true':'false'})};
+const fsFill=p=>{Object.keys(byV).forEach(v=>{p[v]=p[v]||{fulfilment:'pickup',area:''};const sl=f.querySelector('#fs_slot_'+v)||f.querySelector('#bs_slot_'+v);if(sl&&sl.value)p[v].pickup_slot_start=sl.value;else delete p[v].pickup_slot_start;const ag=f.querySelector('#fs_agree_'+v);if(ag)p[v].weight_agree=ag.checked?'true':'false'})};
 const planFrom=()=>{if(!opts){fsFill(plan);return}Object.keys(byV).forEach(v=>{const r=f.querySelector('input[name="ful_'+v+'"]:checked');plan[v].fulfilment=r?r.value:(opts[v].pickup_enabled?'pickup':'delivery');const sel=f.querySelector('#area_'+v);plan[v].area=sel?sel.value:'';const sp=f.querySelector('#sf_'+v);if(sp&&sp.value)plan[v].storefront_id=sp.value;else delete plan[v].storefront_id});fsFill(plan)};
 const anyDel=()=>opts?Object.values(plan).some(p=>p.fulfilment==='delivery'):(f.ful&&f.ful.value==='delivery');
 const payWay=()=>{const r=f.querySelector('input[name="pay"]:checked');return r?r.value:'pickup'};

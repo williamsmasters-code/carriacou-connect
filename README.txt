@@ -1284,3 +1284,24 @@ v1.28 (1 Dec 2026) - Food Store template (Storefront templates plan, Phase 5)
 - Tests: ../test/pgfoodstore.mjs (Postgres) and ../test/foodstore_flow.js with mock_foodstore.js (mocked
   Supabase, 1366px and 390px screenshots in screens/v1_28/). Existing storefront / Pizzeria / Restaurant /
   looks / options suites re-run with this file last in the fresh run order.
+
+v1.29 (2 Dec 2026) - Building Supplies template (Storefront templates plan, Phase 6, section 5.4)
+--------------------------------
+A hardware and building materials shop: sell units (each, bag, sheet, length, ft, m, cubic yard, ton),
+cut-to-length priced per foot or metre, bulk quantity price breaks, contractor/trade prices (a separate
+price per product, no credit), yard pickup slots (the same pickup rules as the Food Store; required once
+the shop turns them on), an optional heavy-item delivery fee (off by default; not charged while platform
+delivery is still coming soon; flat, by vehicle size, or by weight), materials calculators (blocks, cement,
+paint) marked as estimates, quotes from a materials list, and optional product specs (grade, gauge,
+dimensions). Tools only work when the live template is Building Supplies. Existing products stay sold each
+at the same price until a shop turns a tool on.
+
+SQL: storefront_building.sql, run after storefront_foodstore.sql and vendor_rename.sql. If those files,
+storefront_restaurant.sql, storefront_options.sql, storefront_pizzeria.sql or financial_v2.sql are run
+again, run storefront_building.sql after them. Do not redefine _shop_has_template.
+
+Client: building.js, building_studio.js. Service worker VERSION v1.29.
+
+This version is built and tested locally. It has not been pushed, and storefront_building.sql has not been
+run on live Supabase.
+
