@@ -1,7 +1,8 @@
 -- =====================================================================================================
 -- Carriacou Connect v1.28: Food Store template (Phase 5) — grocery / mini-mart storefront.
 -- Run AFTER storefront_template_check.sql (order: ... storefront_restaurant.sql, storefront_template_check.sql,
---   storefront_foodstore.sql). Safe to run more than once.
+--   storefront_foodstore.sql, then vendor_rename.sql). Safe to run more than once.
+-- vendor_rename.sql does not redefine any function in this file; it can run after this one.
 -- Re-run dependencies: this file redefines _opt_price (last set by storefront_restaurant.sql), _cart_priced and
 --   place_order (storefront_options.sql), _deal_discount, vendor_promos and shop_promos (storefront_pizzeria.sql)
 --   and _cart_lines_json (storefront_options.sql). If any of those files is ever run again, run this file again after it.

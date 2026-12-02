@@ -97,14 +97,14 @@ async consumer(){
   if(r.error||!r.data){D.innerHTML='<p><a href="dashboard-consumer.html">&larr; All orders</a></p><div class="notice err">We could not find that order.</div>';return}
   const o=r.data,items=(o.order_items||[]);
   D.innerHTML=`<p><a href="dashboard-consumer.html">&larr; All orders</a></p>
-  <div class="odetail"><div class="ohead"><div><span class="kicker">Order</span><h2>${esc(o.order_number)}</h2><div class="muted">${esc(o.vendors&&o.vendors.name||'Vendor')} · placed ${esc(fdate(o.created_at))}</div></div>${stPill(o.status)}</div>
+  <div class="odetail"><div class="ohead"><div><span class="kicker">Order</span><h2>${esc(o.order_number)}</h2><div class="muted">${esc(o.vendor_name||(o.vendors&&o.vendors.name)||'Vendor')}${o.vendor_number?` · <span class="vnum">${esc(o.vendor_number)}</span>`:''} · placed ${esc(fdate(o.created_at))}</div></div>${stPill(o.status)}</div>
   <p class="pdfrow"><button class="btn ghost" id="opdf" type="button">Download PDF</button></p><div id="opdfm" class="notice" hidden role="status"></div>
   <div class="od-cols"><div><h3>Progress</h3>${timeline(o)}</div><div><h3>Items</h3><div class="tablewrap od-items"><table><tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th></tr>${items.map(i=>`<tr><td>${esc(i.product_name)}${window.CC.optLine?window.CC.optLine(i):''}</td><td>${xcd(i.unit_price_xcd)}</td><td>${i.quantity}</td><td>${xcd(i.line_total_xcd!=null?i.line_total_xcd:i.unit_price_xcd*i.quantity)}</td></tr>`).join('')}</table></div>
   <div class="obreak">${window.CC.orderLines(o).map(l=>`<div class="oline${l.kind==='total'?' total2':''}${l.kind==='info'?' info':''}"><span>${esc(l.k)}</span><span>${l.v<0?'- ':''}${xcd(Math.abs(l.v))}${l.kind==='total'?' XCD':''}</span></div>`).join('')}${o.vendor_vat_number?`<div class="muted"><small>Vendor VAT number: ${esc(o.vendor_vat_number)}</small></div>`:''}</div></div></div>
-  <div class="info-grid"><div><b>${fnice(o)}</b><br>${esc(payText(o))} ${window.CC.payPill(o,true)}</div><div><b>Contact</b><br>${esc(o.contact_name||'')} ${esc(o.contact_phone||'')}</div>${o.fulfilment==='delivery'?`<div><b>Deliver to</b><br>${esc(o.delivery_address||'')}</div>`:`<div><b>Collect from</b><br>${esc(o.storefront_name||o.vendors&&o.vendors.name||'')}${o.storefront_address?', '+esc(o.storefront_address):o.vendors&&o.vendors.location?', '+esc(o.vendors.location):''}</div>`}</div>
+  <div class="info-grid"><div><b>${fnice(o)}</b><br>${esc(payText(o))} ${window.CC.payPill(o,true)}</div><div><b>Contact</b><br>${esc(o.contact_name||'')} ${esc(o.contact_phone||'')}</div>${o.fulfilment==='delivery'?`<div><b>Deliver to</b><br>${esc(o.delivery_address||'')}</div>`:`<div><b>Collect from</b><br>${esc(o.storefront_name||o.vendor_name||(o.vendors&&o.vendors.name)||'')}${o.storefront_address?', '+esc(o.storefront_address):o.vendors&&o.vendors.location?', '+esc(o.vendors.location):''}</div>`}</div>
   <div id="offpay"></div>
   ${FL.wallet_mode!=='off'&&o.payment_status==='unpaid'&&!(Number(o.amount_paid_xcd)>0)&&!(window.CC.offpay&&o.offline_status!=null)&&!['cancelled','completed'].includes(o.status)?`<div class="paybox">${window.CC.TESTBANNER}<p>Pay <b>${window.CC.cents(Math.round(o.total_xcd*100))}</b> now from your test wallet (play money), or pay the vendor on ${o.fulfilment==='delivery'?'delivery':'pickup'}.</p><button class="btn alt" id="opay">Pay with wallet (test)</button> <a class="btn ghost" href="wallet.html">Open wallet</a><div id="opm" class="notice" hidden role="alert"></div></div>`:o.payment_status==='paid'?`<div class="paybox ok">${window.CC.TESTBANNER}<p><b>Paid</b> ${window.CC.cents(Math.round(o.total_xcd*100))} from your test wallet${o.paid_at?' on '+esc(fdate(o.paid_at)):''}. Play money, no real funds.</p></div>`:o.payment_status==='refunded'?`<div class="paybox">${window.CC.TESTBANNER}<p><b>Refunded</b> to your test wallet. Play money, no real funds.</p></div>`:''}
-  <h3>Notes with ${esc(o.vendors&&o.vendors.name||'the vendor')}</h3><div class="notes-box" id="nbox"></div>
+  <h3>Notes with ${esc(o.vendor_name||(o.vendors&&o.vendors.name)||'the vendor')}</h3><div class="notes-box" id="nbox"></div>
   <div id="orev"></div>
   ${o.status==='placed'?'<p><button class="btn alt" id="ocancel">Cancel this order</button><br><small class="muted">You can cancel until the vendor confirms it.</small></p>':''}<div id="om" class="notice" hidden></div></div>`;
   window.CC.notesWidget($('#nbox'),o,'consumer',{sb,user});
@@ -127,11 +127,11 @@ async consumer(){
    const t2=document.querySelector('#nbox textarea');if(t2&&draft){t2.value=draft;t2.dispatchEvent(new Event('input'));if(foc)t2.focus()}
    const h=document.querySelector('.odetail .ohead');if(h)h.classList.add('flash');
   });
-  $('#opdf').onclick=()=>window.CC.orderPdf?window.CC.orderPdf.order(sb,o,{role:'consumer',vendorName:o.vendors&&o.vendors.name,vendorLocation:o.vendors&&o.vendors.location,sample:!!(o.vendors&&o.vendors.is_sample)},$('#opdf'),$('#opdfm')):say($('#opdfm'),'The PDF tool did not load. Refresh the page and try again.');
+  $('#opdf').onclick=()=>window.CC.orderPdf?window.CC.orderPdf.order(sb,o,{role:'consumer',vendorName:o.vendor_name||(o.vendors&&o.vendors.name),vendorNumber:o.vendor_number,vendorLocation:o.vendors&&o.vendors.location,sample:!!(o.vendors&&o.vendors.is_sample)},$('#opdf'),$('#opdfm')):say($('#opdfm'),'The PDF tool did not load. Refresh the page and try again.');
   const pb=$('#opay');if(pb)pb.onclick=async()=>{pb.disabled=true;let bal=null;try{const wr=await sb.rpc('ensure_wallets');const w=!wr.error&&Array.isArray(wr.data)&&wr.data.find(x=>x.kind==='user');if(w)bal=Number(w.balance_cents)}catch(e){}
    const amt=Math.round(Number(o.total_xcd)*100),tl=window.CC.orderLines(o).find(l=>/VAT/.test(l.k));
    const okp=await window.CC.confirmPay({title:'Pay order '+o.order_number,amountCents:amt,vat:tl?tl.k+': '+window.CC.cents(Math.round(tl.v*100)):'',balanceCents:bal,
-    rows:[['Order',o.order_number],['Vendor',(o.vendors&&o.vendors.name)||'Vendor'],['Paid from','Your test wallet']],confirmText:'Confirm pay',
+    rows:[['Order',o.order_number],['Vendor',o.vendor_name||(o.vendors&&o.vendors.name)||'Vendor'],['Paid from','Your test wallet']],confirmText:'Confirm pay',
     onConfirm:async()=>{const pr=await sb.rpc('pay_order',{p_order_id:o.id,p_idempotency_key:'ord-'+o.id});if(pr.error)return /pay_order|schema cache|does not exist/i.test(pr.error.message)?'Wallets are not switched on yet (pay.sql has not been run in Supabase).':pr.error.message;return null}});
    pb.disabled=false;if(okp)detail(o.id)};
   const cb=$('#ocancel');if(cb)cb.onclick=async()=>{if(!confirm('Cancel order '+o.order_number+'?'))return;cb.disabled=true;
@@ -190,6 +190,7 @@ async vendordash(){
  else{const vr=await sb.from('vendors').select('*').eq('owner_id',user.id).limit(1).maybeSingle();vendor=vr.data;legacy=!!vendor;
   if(vendor)me={vendor_id:vendor.id,vendor_name:vendor.name,tier:vendor.tier,role:'admin',is_owner:true,status:'active',perms:window.CC.ROLE_PERMS.admin.filter(p=>p!=='team'&&p!=='plan')}}
  if(!vendor&&me){$('#dash').innerHTML='<div class="notice err">We could not load that business.</div>';return}
+ if(vendor&&!vendor.vendor_number){try{const n=await sb.rpc('vendor_my_number',{p_vendor:vendor.id});if(!n.error&&n.data)vendor.vendor_number=n.data}catch(e){}}
  if(vendor&&!me){try{const r=await sb.rpc('my_vendor_access');if(!r.error&&Array.isArray(r.data))me=r.data.find(a=>a.vendor_id===vendor.id)||null}catch(e){}
   if(!me){legacy=true;me={vendor_id:vendor.id,vendor_name:vendor.name,tier:vendor.tier,role:'admin',is_owner:true,status:'active',perms:window.CC.ROLE_PERMS.admin.filter(p=>p!=='team'&&p!=='plan')}}}
  if(!vendor){
@@ -250,6 +251,7 @@ async vendordash(){
   const sfOrdersAll=()=>olist;
   const sfList=()=>sffilter?olist.filter(o=>sfOf(o)===sffilter):olist;
   $('#dash').innerHTML=`<h2>${esc(vendor.name)} <span class="badge t-${esc(TIER_LABEL[tierKey].replace('+',''))}">${esc(TIER_LABEL[tierKey])}</span> <span class="rolebadge r-${esc(me.role)}" title="Your role in this business">${esc(window.CC.ROLE_LABEL[me.role]||me.role)}</span></h2>
+  ${vendor.vendor_number?`<p class="muted vnum-line">Business number: <span class="vnum">${esc(vendor.vendor_number)}</span> <small>(this never changes)</small></p>`:''}
   ${acc.length>1?`<p class="vswitch"><label>Business <select id="vsel">${acc.map(a=>`<option value="${esc(a.vendor_id)}"${a.vendor_id===vendor.id?' selected':''}>${esc(a.vendor_name)} (${esc(window.CC.ROLE_LABEL[a.role]||a.role)})</option>`).join('')}</select></label></p>`:''}
   ${vendor.status==='suspended'?`<div class="notice err" role="alert"><b>This business is suspended.</b> Shoppers cannot see it or place new orders. You can still see and finish your existing orders.${vendor.status_reason?' Reason: '+esc(vendor.status_reason):''} Please contact Carriacou Connect support.</div>`:''}
   <p class="muted">${esc(vendor.location||'')} ${vendor.description?'· '+esc(vendor.description):''}</p>
@@ -345,8 +347,8 @@ async vendordash(){
    T.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{pfilter=b.dataset.pf;drawOrders()});
    if(window.CC.offpay)window.CC.offpay.vendorMount(T,list,{sb,can,onChange:async()=>{await draw();tab='orders';showTab('orders')}});
    const pdfMsg=T.querySelector('#omsg'),noPdf=()=>say(pdfMsg,'The PDF tool did not load. Refresh the page and try again.');
-   T.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>{const o=olist.find(x=>x.id===b.dataset.pdf);if(!o)return;if(!window.CC.orderPdf)return noPdf();window.CC.orderPdf.order(sb,o,{role:'vendor',vendorName:vendor.name,vendorLocation:vendor.location,sample:!!vendor.is_sample},b,pdfMsg)});
-   const vs=T.querySelector('#vsumpdf');if(vs)vs.onclick=()=>window.CC.orderPdf?window.CC.orderPdf.summary(list,{vendorName:vendor.name,sample:!!vendor.is_sample,filterLabel:ofilter?window.CC.SLABEL[ofilter]:''},vs,pdfMsg):noPdf();
+   T.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>{const o=olist.find(x=>x.id===b.dataset.pdf);if(!o)return;if(!window.CC.orderPdf)return noPdf();window.CC.orderPdf.order(sb,o,{role:'vendor',vendorName:o.vendor_name||vendor.name,vendorNumber:o.vendor_number,vendorLocation:vendor.location,sample:!!vendor.is_sample},b,pdfMsg)});
+   const vs=T.querySelector('#vsumpdf');if(vs)vs.onclick=()=>window.CC.orderPdf?window.CC.orderPdf.summary(list,{vendorName:vendor.name,vendorNumber:vendor.vendor_number,sample:!!vendor.is_sample,filterLabel:ofilter?window.CC.SLABEL[ofilter]:''},vs,pdfMsg):noPdf();
    T.querySelectorAll('[data-to]').forEach(b=>b.onclick=async()=>{const to=b.dataset.to,o=olist.find(x=>x.id===b.dataset.o);
     if(to==='cancelled'&&!confirm('Cancel order '+o.order_number+'? The customer will see it as cancelled.'))return;
     T.querySelectorAll('button').forEach(x=>x.disabled=true);

@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.28 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template)
+CARRIACOU CONNECT MARKETPLACE v1.28 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1272,6 +1272,13 @@ v1.28 (1 Dec 2026) - Food Store template (Storefront templates plan, Phase 5)
   is perishable — only the chilled/frozen labels mean that); quantity price breaks are not in this release.
 - Client: foodstore.js (vendor, product, cart and checkout pages), foodstore_studio.js (vendor dashboard),
   hooks in storefront.js, storefront_studio.js, app.js and cc.js, styles in style.css.
+- Vendor rename and permanent business numbers (supabase/vendor_rename.sql): run AFTER storefront_foodstore.sql.
+  The two files do not redefine the same functions. Re-run vendor_rename.sql after storefronts.sql if that file
+  is ever applied again (it redefines storefront_update and storefront_public). Each shop gets an immutable
+  number (V-000001 …) in a private table. Vendors request a name change; platform admin approves, rejects, or
+  renames directly. Duplicate names are allowed. Applicants can still edit the name until the shop is approved.
+  There is no cooldown after a rejection. Orders snapshot the shop name and number; later renames do not change
+  receipts. The number is not on public shop pages or public APIs.
 - Version label v1.28 in the banner, footer and service worker (cache bumped; foodstore.js added to the offline
   shell).
 - Tests: ../test/pgfoodstore.mjs (Postgres) and ../test/foodstore_flow.js with mock_foodstore.js (mocked

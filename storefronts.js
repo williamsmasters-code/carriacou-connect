@@ -62,8 +62,8 @@ async function mount(el,o){
    ${!s.is_primary&&s.status==='live'&&s.grace_until?`<p class="notice">Your plan now allows ${D.max} storefront${D.max===1?'':'s'}. ${new Date(s.grace_until)>new Date()?'This one stays open until '+esc(dOnly(s.grace_until))+', then closes until you upgrade.':'It is closed to shoppers until you upgrade.'} <a href="tiers.html">See plans</a></p>`:''}
    ${ed?detailsHtml(s)+(C.look&&('look' in s)?'<div id="sfm-look" class="sfm-look"></div>':'')+productsHtml(s)+stockHtml(s):''}
   </div>`};
- const detailsHtml=s=>`<form class="sfs-box" id="sfm-det" novalidate><h4>Details</h4><fieldset>
-   <label>Name<input id="sfm-name" maxlength="80" value="${esc(s.name)}" required></label>
+ const detailsHtml=s=>`<form class="sfs-box" id="sfm-det" novalidate><h4>Details</h4>${vendor.vendor_number?`<p class="muted vnum-line">Business number: <span class="vnum">${esc(vendor.vendor_number)}</span> <small>(this never changes)</small></p>`:''}<fieldset>
+   <label>Name<input id="sfm-name" maxlength="80" value="${esc(s.name)}" required readonly><small class="muted">To change this name, the shop owner asks Carriacou Connect from the shop setup on the Products tab. The business number does not change.</small></label>
    <label>Web address <small>(vendor.html?s=…)</small><input id="sfm-slug" maxlength="60" value="${esc(s.slug)}" autocapitalize="none" spellcheck="false"></label>
    <label>Location name <small>(e.g. Main Street, Windward jetty)</small><input id="sfm-loc" maxlength="80" value="${esc(s.location_name||'')}"></label>
    <label>Address<input id="sfm-addr" maxlength="200" value="${esc(s.address||'')}"></label>
