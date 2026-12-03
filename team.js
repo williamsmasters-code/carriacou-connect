@@ -1,4 +1,5 @@
 // Team & plan tab (v0.9, owner only). Needs supabase/staff.sql. Plans can be paid with CC Cash (TEST MODE).
+// v1.31: the owner's "Shut down my store" (supabase/security_lows_v1_31.sql) lives at the bottom of this tab.
 // Every change goes through a database function that re-checks who you are; hiding a button here is only for friendliness.
 (function(){
 const CC=window.CC;if(!CC)return;
@@ -38,6 +39,7 @@ function mount(box,o){
   <section><h3>Invite someone</h3>${noTeam?upsell():inviteForm(staffLeft,subLeft)}${newInvite?inviteBox(newInvite):''}</section>
   <section><h3>Open invites</h3><p class="muted">The invite code is shown only once, when you create it, so a lost invite cannot be shown again: revoke it and create a new one.</p>${data.invites.length?'<div class="invites">'+data.invites.map(i=>`<div class="irow${i.expired?' exp':''}"><div><b>${esc(i.email)}</b> <span class="rolebadge r-${esc(i.role)}">${esc(CC.ROLE_LABEL[i.role])}</span><small>${i.expired?'Expired':'Expires'} ${esc(fdate(i.expires_at))} (${esc(inDays(i.expires_at))})</small></div><button class="btn ghost sm" data-rev="${esc(i.id)}" type="button">Revoke</button></div>`).join('')+'</div>':'<p class="muted">No open invites.</p>'}</section>
   ${transferSection()}
+  ${shutdownSection()}
   <details class="permtable"><summary><span class="sumt">What can each role do?</span><span class="sumh">Staff · Sub-admin · Owner</span><span class="chev" aria-hidden="true"></span></summary>${perms()}</details>
   <details class="auditbox" id="aud"><summary>Activity log</summary><div id="audbody"><p class="muted">Loading…</p></div></details>`;
   wire();
@@ -88,6 +90,34 @@ function mount(box,o){
   const c=(data.members||[]).filter(m=>!m.is_owner&&m.status==='active');
   return `<section class="xfer"><h3>Transfer ownership</h3>${c.length?`<p class="muted">Hand this business to someone on your team. They become the owner (billing, team and plan). You become a sub-admin if your plan has a free sub-admin seat; otherwise you lose access. The wallet and orders stay with the business. Carriacou Connect can also reassign an owner.</p><form id="xff" class="invform" autocomplete="off"><label>New owner<select id="xto">${c.map(m=>`<option value="${esc(m.user_id)}">${esc(m.name)} (${esc(CC.ROLE_LABEL[m.role]||m.role)}, ${esc(m.email||'')})</option>`).join('')}</select></label><label>Type the business name to confirm<input id="xcf" maxlength="80" placeholder="${esc(vendor.name)}"></label><button class="btn danger" type="submit">Transfer ownership</button></form>`:'<p class="muted">To transfer ownership, first add an active staff or sub-admin member. A business always has exactly one owner.</p>'}</section>`;
  }
+ function shutdownSection(){
+  if(!(o.me&&o.me.is_owner))return '';
+  if(vendor.status==='shutdown')return `<section class="xfer sd-zone"><h3>Your store is shut down</h3><p class="muted">Shoppers cannot see it or place orders. Your data and open orders are kept and you can still finish open orders. Contact Carriacou Connect if you want it reopened.</p></section>`;
+  if(vendor.status&&vendor.status!=='approved')return '';
+  return `<section class="xfer sd-zone"><h3>Shut down my store</h3><p class="muted">Switches your store off: shoppers cannot see it, find it in search or order from it. <b>Nothing is deleted</b>: your products, orders, wallet and history are kept, and you can still finish your open orders. Only Carriacou Connect can switch it back on. Carriacou Connect is told straight away.</p><button class="btn danger" id="sd-open" type="button">Shut down my store…</button></section>`;
+ }
+ async function shutdownDialog(){
+  const pv=await sb.rpc('vendor_shutdown_preview',{p_vendor:vendor.id});
+  if(pv.error){say(nice(pv.error));return}
+  const n=(pv.data&&pv.data.open_orders)||0,prev=document.activeElement;
+  const m=document.createElement('div');m.className='sd-modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','sd-t');
+  m.innerHTML=`<div class="sd-card"><h3 id="sd-t">Shut down ${esc(vendor.name)}?</h3>
+   <ul class="sd-list"><li>Shoppers can no longer see your store, find it in search, or place new orders.</li><li>Your products, orders, wallet, reviews and history are all kept.</li><li>You <b>cannot</b> switch it back on yourself. Carriacou Connect can reactivate it for you.</li><li>Carriacou Connect (the platform admin) is notified right away.</li></ul>
+   ${n?`<div class="notice err" role="alert"><b>You have ${n} open order${n===1?'':'s'}.</b> ${n===1?'It stays':'They stay'} visible to you and the customer. Please finish or cancel ${n===1?'it':'them'} as normal: you can still confirm, complete, cancel and refund.</div>`:'<p class="muted">You have no open orders.</p>'}
+   <form id="sd-f" autocomplete="off" novalidate><label>Why are you shutting down? <small>(optional)</small><textarea id="sd-r" rows="2" maxlength="300" placeholder="e.g. Closing for the season"></textarea></label>
+   <label>Type the business name <b>${esc(vendor.name)}</b> to confirm<input id="sd-n" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${esc(vendor.name)}"></label>
+   <div id="sd-e" class="notice err" role="alert" hidden></div>
+   <p class="sd-btns"><button type="button" class="btn ghost" id="sd-cancel">Cancel, keep my store open</button> <button type="submit" class="btn danger" id="sd-go" disabled>Shut down my store</button></p></form></div>`;
+  document.body.appendChild(m);const nm=m.querySelector('#sd-n'),go=m.querySelector('#sd-go'),er=m.querySelector('#sd-e');
+  const same=()=>nm.value.trim().toLowerCase()===vendor.name.trim().toLowerCase();
+  const close=()=>{m.remove();document.removeEventListener('keydown',esck);if(prev&&prev.focus)prev.focus()};
+  const esck=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esck);
+  nm.oninput=()=>{go.disabled=!same()};m.querySelector('#sd-cancel').onclick=close;m.onclick=e=>{if(e.target===m)close()};nm.focus();
+  m.querySelector('#sd-f').onsubmit=async e=>{e.preventDefault();if(!same()||busy)return;busy=true;go.disabled=true;er.hidden=true;
+   const r=await sb.rpc('vendor_shutdown',{p_vendor:vendor.id,p_confirm:nm.value.trim(),p_reason:m.querySelector('#sd-r').value.trim()||null});busy=false;
+   if(r.error){er.textContent=nice(r.error);er.hidden=false;go.disabled=!same();return}
+   close();box.innerHTML='<div class="notice ok" role="status"><b>Your store is shut down.</b> Carriacou Connect has been told. Your data and open orders are kept. <a href="dashboard-vendor.html">Continue</a></div>';setTimeout(()=>{location.href='dashboard-vendor.html'},2500)};
+ }
  async function act(fn,args,okMsg){
   if(busy)return;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
   const r=await sb.rpc(fn,args);busy=false;
@@ -105,6 +135,7 @@ function mount(box,o){
   box.querySelectorAll('[data-role]').forEach(s=>s.onchange=()=>act('change_member_role',{p_member:s.dataset.role,p_role:s.value},'Role updated. It takes effect immediately.'));
   box.querySelectorAll('[data-susp]').forEach(b=>b.onclick=()=>act('set_member_status',{p_member:b.dataset.susp,p_status:b.dataset.to},b.dataset.to==='suspended'?'Access paused. They keep their seat.':'Access restored.'));
   box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(confirm('Remove '+b.dataset.name+' from your team? They lose access straight away.'))act('remove_member',{p_member:b.dataset.rm},'Removed. The seat is free again.')});
+  const sdb=box.querySelector('#sd-open');if(sdb)sdb.onclick=()=>shutdownDialog();
   const xf=box.querySelector('#xff');
   if(xf)xf.onsubmit=async e=>{e.preventDefault();const to=xf.querySelector('#xto'),nm=to.options[to.selectedIndex].text;if(xf.querySelector('#xcf').value.trim().toLowerCase()!==vendor.name.trim().toLowerCase()){say('Type the exact business name to confirm.');return}
    if(!confirm('Transfer '+vendor.name+' to '+nm+'? You will no longer be the owner.'))return;if(busy)return;busy=true;xf.querySelectorAll('button').forEach(b=>b.disabled=true);

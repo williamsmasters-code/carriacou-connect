@@ -380,7 +380,7 @@ async function authNav(){
    // v1.24.1: a sub-admin gets the Storefront link to the first business where they are an active sub-admin (staff cannot open the Storefront tab)
    const a=team?r.data.find(x=>x&&x.status==='active'&&(x.role==='subadmin'||x.role==='admin')):null;if(a)sf='dashboard-vendor.html?v='+encodeURIComponent(a.vendor_id)+'#storefront'}catch(e){}}
   suspBanner(sb);
-  let shop='';if(role==='vendor'){try{const v=await sb.from('vendors').select('name,status').eq('owner_id',user.id).limit(1);if(v.data&&v.data[0]){shop=v.data[0].name;if(!v.data[0].status||['approved','suspended'].includes(v.data[0].status))sf=SF_TAB}}catch(e){}}
+  let shop='';if(role==='vendor'){try{const v=await sb.from('vendors').select('name,status').eq('owner_id',user.id).limit(1);if(v.data&&v.data[0]){shop=v.data[0].name;if(!v.data[0].status||['approved','suspended','shutdown'].includes(v.data[0].status))sf=SF_TAB}}catch(e){}}
   const r=role==='admin'?'admin':role==='vendor'?'vendor':team?'staff':'customer';
   if(!cached||cached.uid!==user.id||cached.r!==r||(cached.shop||'')!==shop||(cached.sf||'')!==sf||!document.getElementById('ccBell'))paintNav(r,shop,sf);
   try{localStorage.setItem(RKEY,JSON.stringify({uid:user.id,r,shop,sf}))}catch(e){}

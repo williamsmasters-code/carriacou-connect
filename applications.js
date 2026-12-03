@@ -6,7 +6,7 @@ const CC=window.CC;if(!CC)return;
 const esc=CC.esc,PAGE=25;
 const missing=m=>/Could not find the function|schema cache|PGRST202|404/.test(m||'');
 const offBox='<div class="notice">Vendor applications are not switched on yet. In Supabase, open the SQL Editor and run <code>supabase/vendor_onboarding.sql</code> (see README.txt), then refresh.</div>';
-const ST={pending:['Waiting','st-placed'],changes_requested:['Changes requested','st-ready'],approved:['Approved','st-completed'],suspended:['Suspended','st-cancelled'],rejected:['Rejected','st-cancelled']};
+const ST={pending:['Waiting','st-placed'],changes_requested:['Changes requested','st-ready'],approved:['Approved','st-completed'],suspended:['Suspended','st-cancelled'],rejected:['Rejected','st-cancelled'],shutdown:['Shut down by owner','st-ready'],deleted:['Closed','st-cancelled']};
 const chip=s=>{const [l,c]=ST[s]||[s,''];return '<span class="st '+c+'">'+esc(l)+'</span>'};
 const BT={sole_trader:'Sole trader',company:'Company',cooperative:'Cooperative / group',nonprofit:'Non-profit',other:'Other'};
 const CATS={food:'Food & Spices',crafts:'Crafts & Art',fashion:'Fashion & Textiles',beauty:'Beauty & Wellness',sea:'Sea & Boating',home:'Home & Garden'};

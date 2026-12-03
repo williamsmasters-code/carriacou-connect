@@ -58,9 +58,11 @@ end $$;
 --       _ob_customer_seen, _ob_has_product, _ob_hide_samples, _ob_member, _ob_orderable   (vendors / products visibility policies)
 --       is_admin, vendor_perm, vendor_role                                                (policies on public tables)
 --       tier_limit, tier_photo_limit, role_perms, perm_feature, pay_limits                (constants, no data)
+--       look_contrast and _lk_* (pure colour maths; the storefront editor's contrast check is designed as callable by anyone; look_contrast needs the _lk_* helpers)
 --     and the public storefront RPCs (shop_*, auto_page, building_page, foodstore_page, restaurant_menu, ...), which are meant for visitors.
 --     pgcrypto functions that show up in public on the LOCAL build live in the "extensions" schema on Supabase and are not touched.
 -- =====================================================================================================
+-- @L5-BEGIN
 do $$
 declare r record; has_sr boolean := exists (select 1 from pg_roles where rolname = 'service_role');
 begin
@@ -74,7 +76,7 @@ begin
   -- plain helpers: signed-in code may keep using them (policies and triggers run as the signed-in user), signed-out visitors may not
   for r in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.prokind = 'f'
-              and p.proname = any (array['_next_cycle','_rs_fmt','_rs_diet_ok','_lk_lin','_lk_lum','_lk_on','_lk_ratio','_lk_theme','look_contrast',
+              and p.proname = any (array['_next_cycle','_rs_fmt','_rs_diet_ok',
                                          '_adv_tier_ok','_std_tier_ok','_prem_tier_ok','_an_check','_gd_today'])
   loop
     execute format('revoke all on function %s from public, anon', r.sig);
@@ -82,6 +84,7 @@ begin
     if has_sr then execute format('grant execute on function %s to service_role', r.sig); end if;
   end loop;
 end $$;
+-- @L5-END
 -- =====================================================================================================
 -- L6. Shut down / close a business instead of deleting it
 --     * New statuses: 'shutdown' (the OWNER switched the shop off) and 'deleted' (a PLATFORM ADMIN closed it for good).
@@ -392,4 +395,5 @@ begin
 end $$;
 
 -- (grants of these two functions are unchanged: create or replace keeps them)
+
 notify pgrst, 'reload schema';
