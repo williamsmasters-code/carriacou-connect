@@ -169,10 +169,11 @@ revoke all on function public.vendor_request_payment(uuid, numeric, text), publi
 grant execute on function public.vendor_request_payment(uuid, numeric, text), public.vendor_cancel_pay_request(uuid),
   public.vendor_remind_pay_request(uuid), public.customer_pay_balance(uuid, numeric, text) to authenticated;
 
+-- v1.31 (L3): this table is NOT published to Realtime (the client never subscribes to it; RLS would still protect the rows). Take it out if an earlier run added it.
 do $$ begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
-     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'order_pay_requests') then
-    execute 'alter publication supabase_realtime add table public.order_pay_requests';
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime' and not puballtables)
+     and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'order_pay_requests') then
+    execute 'alter publication supabase_realtime drop table public.order_pay_requests';
   end if;
 end $$;
 

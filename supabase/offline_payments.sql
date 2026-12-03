@@ -136,11 +136,12 @@ end $$;
 revoke all on function public.vendor_record_payment(uuid, text, numeric, text, text), public.vendor_void_payment(uuid, text) from public, anon;
 grant execute on function public.vendor_record_payment(uuid, text, numeric, text, text), public.vendor_void_payment(uuid, text) to authenticated;
 
--- realtime: the order row change is already published; publish the ledger too (ignore if publication missing / already added)
+-- realtime: the order row change is already published (see below: the ledger itself is not)
+-- v1.31 (L3): this table is NOT published to Realtime (the client never subscribes to it; RLS would still protect the rows). Take it out if an earlier run added it.
 do $$ begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
-     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'order_payments') then
-    execute 'alter publication supabase_realtime add table public.order_payments';
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime' and not puballtables)
+     and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'order_payments') then
+    execute 'alter publication supabase_realtime drop table public.order_payments';
   end if;
 end $$;
 

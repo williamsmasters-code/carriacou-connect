@@ -44,7 +44,7 @@ alter table public.vendors add column if not exists status_changed_at timestampt
 alter table public.vendors add column if not exists status_changed_by uuid;
 alter table public.vendors add column if not exists logo_url text;
 alter table public.vendors drop constraint if exists vendors_status_chk;
-alter table public.vendors add constraint vendors_status_chk check (status in ('pending','changes_requested','approved','suspended','rejected'));
+alter table public.vendors add constraint vendors_status_chk check (status in ('pending','changes_requested','approved','suspended','rejected','shutdown','deleted'));  -- v1.31: shutdown (owner switched the shop off) and deleted (closed by a platform admin, history kept)
 alter table public.vendors drop constraint if exists vendors_reason_len;
 alter table public.vendors add constraint vendors_reason_len check (status_reason is null or char_length(status_reason) <= 300);
 alter table public.vendors drop constraint if exists vendors_logo_len;
