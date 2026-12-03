@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.28 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
+CARRIACOU CONNECT MARKETPLACE v1.31 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -43,7 +43,7 @@ Two modes, chosen automatically by config.js:
 
 New files
   config.js / config.example.js  Supabase URL + ANON key (public). Placeholders by default.
-  cc.js            shared: config check, lazy supabase-js (CDN), nav with login/logout state
+  cc.js            shared: config check, lazy supabase-js (pinned local copy, vendor/sbclient-2.120.0.umd.js), frame-buster, nav with login/logout state
   auth.js          signup, login, account, vendor dashboard, consumer dashboard logic
   signup.html login.html account.html dashboard-vendor.html dashboard-consumer.html
   supabase/schema.sql  tables, Row Level Security, tier-limit trigger, auto-profile on signup
@@ -1305,3 +1305,18 @@ Client: building.js, building_studio.js. Service worker VERSION v1.29.
 This version is built and tested locally. It has not been pushed, and storefront_building.sql has not been
 run on live Supabase.
 
+
+v1.31 SECURITY FIXES (Security_Review M1, M2, M3, M5; M4 deferred until go-live)
+  M1  supabase-js is no longer loaded from jsDelivr. The exact version 2.120.0 (MIT) is in vendor/sbclient-2.120.0.umd.js (note: vendor/sbclient-LICENSE.txt),
+      cc.js loads it from this site, and sw.js precaches it so the site still starts offline. The file name avoids the word "supabase" on purpose
+      (sw.js ignores URLs that contain it). To upgrade: download an exact version, replace the file, change the name in cc.js and sw.js, run the suites.
+  M2  Order throttle: at most 10 orders per 10 minutes per shop, all customers together (place_order, place_order_plan, place_order_with_code, plus a trigger
+      on orders). The customer sees "<shop> is very busy right now... try again in a few minutes". Every block is logged and raises one open HIGH alert per shop
+      with a counter and a bell notification to every platform admin; Admin Panel > Security alerts lists and acknowledges them (admin_security.js).
+  M3  Storage: only a shop owner / team member with products_edit (of a shop that is not an open application), or an applicant uploading a logo
+      (<uid>/logo-<number>.<jpg|png|webp>), may write to product-images. Customers are refused. Public read and existing images are untouched.
+  M5  Frame-buster: the first lines of cc.js and a one-line script at the top of every page's <head> hide a framed page and try to break out of the frame.
+  SQL: supabase/security_v1_31.sql (migration name security_v1_31). Run it LAST, after storefront_automotive.sql. If you ever re-run orders.sql,
+      tax_delivery.sql, standard_analytics.sql, storefront_options.sql, storefront_foodstore.sql, storefront_building.sql, storefront_automotive.sql
+      (place_order functions) or storage.sql / photos.sql (storage policies), run security_v1_31.sql again afterwards.
+  Tests: test/pgsecurity.mjs and test/security_flow.js (+ mock_security.js). Browser tests now bypass the service worker (it would serve the real library).

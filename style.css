@@ -1263,3 +1263,9 @@ a.rolechip{text-decoration:none;cursor:pointer}a.rolechip:hover,a.rolechip:focus
 .aus-prod{border-top:1px solid #0b3d4d22;padding:.4rem 0}.aus-prod:first-child{border-top:0}
 .au-days{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}.aus-reply{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}
 .sf-auto-parts .sf-chips.au-cats{flex-wrap:wrap}
+/* v1.31 Admin Panel: Security alerts */
+.sec-sev{display:inline-block;padding:.1rem .5rem;border-radius:99px;font-weight:700;font-size:.78rem;letter-spacing:.04em;color:#fff;background:#b3261e}
+.sec-sev.sev-medium{background:#b26a00}.sec-sev.sev-low{background:#476a82}
+.sec-alert.sec-open{border-left:6px solid #b3261e}.sec-alert.sec-done{border-left:6px solid #8aa;opacity:.85}
+.nbadge.sec{background:#b3261e}
+.sec-views{margin:.6rem 0}

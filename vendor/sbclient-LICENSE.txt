@@ -1,0 +1,7 @@
+@supabase/supabase-js 2.120.0 (UMD build, dist/umd/supabase.js), pinned and served locally (security fix M1, v1.31).
+License: MIT. Copyright (c) Supabase. Source: https://github.com/supabase/supabase-js
+Downloaded from https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js
+(byte-identical to what the floating @2 tag served on 3 Dec 2026). npm integrity of the package tarball:
+sha512-OYTEJXaNElU3rx1lyIIsaA2kiGGN0yKDCWRhoYfL528hHyHAjiHaQw8Hulte+xRTaUkYLOCs2USyaGiL9xgRlA==
+File sha256: 41d8bb734a812c41b876a55beb410fe817b5f3910effa2c0cae5199efdd1e474
+To upgrade: download an exact version, replace the file, change the name in cc.js and sw.js, run the suites.
