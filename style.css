@@ -1244,3 +1244,22 @@ a.rolechip{text-decoration:none;cursor:pointer}a.rolechip:hover,a.rolechip:focus
 .bss-prod,.bss-q{border-top:1px solid #0b3d4d22;padding:.5rem 0}.bss-prod:first-child,.bss-q:first-child{border-top:0}
 .bs-days,.bs-calc-tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}
 .sf-building-supplies .sf-chips.bs-cats{flex-wrap:wrap}
+
+/* v1.30 Automotive Parts */
+.au-badges{display:flex;flex-wrap:wrap;gap:.3rem;margin:.35rem 0 0}
+.au-badge{display:inline-block;font-size:.78rem;padding:.12rem .5rem;border-radius:999px;background:#0b3d4d14;color:#0b3d4d}
+.au-c-used{background:#a15c0020;color:#7a4300}.au-c-reconditioned{background:#0b6b4a20;color:#0b5a3e}
+.au-heavy,.au-special{background:#7a1f1f18;color:#7a1f1f}.au-fits{background:#0b6b4a22;color:#0b5a3e;font-weight:600}.au-nofit{background:#a15c0022;color:#7a4300}
+.au-core{font-size:.82rem;margin:.2rem 0 0}
+.au-panel,.au-more,.au-check,.aus-box{margin:.8rem 0}
+.au-panel,.au-check,.aus-box,.au-req,.au-svc,.au-mine,.au-appts{border:1px solid #0b3d4d22;border-radius:14px;padding:.8rem 1rem;background:#f7fafb;margin-bottom:.8rem}
+.au-search,.au-pick,.au-gform,.au-rform,.au-bform,.aus-sform{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.4rem 0}
+.au-search input,.au-pick select,.au-pick input,.au-gform input,.au-gform select,.au-rform input,.au-rform select,.au-rform textarea{min-height:40px;padding:.3rem .5rem}
+.au-rform textarea{flex:1 1 100%}
+.au-warn{color:#7a4300;margin:.2rem 0}.au-okfit{color:#0b5a3e;margin:.2rem 0}
+.au-srow,.au-mr,.aus-req,.aus-ord{border-top:1px solid #0b3d4d22;padding:.5rem 0}.au-srow:first-child,.au-mr:first-child{border-top:0}
+.aus-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.4rem .8rem;margin:.5rem 0}
+.aus-grid label{display:block}.au-fit{display:flex;flex-wrap:wrap;gap:.3rem;margin:.3rem 0}
+.aus-prod{border-top:1px solid #0b3d4d22;padding:.4rem 0}.aus-prod:first-child{border-top:0}
+.au-days{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}.aus-reply{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}
+.sf-auto-parts .sf-chips.au-cats{flex-wrap:wrap}

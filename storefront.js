@@ -13,7 +13,7 @@ const TZ='America/Grenada';
 const TEMPLATES={
  pizzeria:{label:'Pizzeria',style:'menu',blurb:'A Pizza Builder (sizes, crusts, toppings, half-and-half), preset pizzas, deals and combos, menu sections, open-now badge and ready time.'},
  restaurant:{label:'Restaurant / Food Services',style:'menu',blurb:'A menu page with sections, opening hours, ready time and a printable menu.'},
- auto_parts:{label:'Automotive Parts',style:'tiles',blurb:'Category tiles (Brakes, Filters, Oils) with a catalogue layout.'},
+ auto_parts:{label:'Automotive Parts',style:'tiles',blurb:'Category tiles (Brakes, Filters, Tyres, Fluids) with part numbers, vehicle fitment, My Garage, part requests and service appointments.'},
  building_supplies:{label:'Building Supplies',style:'tiles',blurb:'Category tiles (Cement, Lumber, Plumbing) with a catalogue layout.'},
  food_store:{label:'Food Store',style:'aisles',blurb:'Aisles (Produce, Dairy, Dry Goods) with a quick shopping layout.'}};
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -95,6 +95,7 @@ function render(el,ctx,info,opts){
  if(key==='restaurant'&&C.restaurant&&!opts.previewNote&&ctx.sb!==null)C.restaurant.enhance(el,ctx,{ready:optDone});
  if(key==='food_store'&&C.foodstore&&!opts.previewNote&&ctx.sb!==null)C.foodstore.enhance(el,ctx,{ready:optDone});
  if(key==='building_supplies'&&C.building&&!opts.previewNote&&ctx.sb!==null)C.building.enhance(el,ctx,{ready:optDone});
+ if(key==='auto_parts'&&C.automotive&&!opts.previewNote&&ctx.sb!==null)C.automotive.enhance(el,ctx,{ready:optDone});
  el.querySelectorAll('img.sf-banner,img.sf-logo').forEach(i=>i.onerror=()=>{if(i.classList.contains('sf-banner'))i.closest('.sf-hero').classList.remove('has-banner');i.remove()});   // broken photo link: just hide it
  el.querySelector('.sf-print').onclick=()=>printMenu(ctx,info,gs,key);
  el.querySelector('.sf-share').onclick=()=>share(el.querySelector('.sf-sharebox'),ctx);
