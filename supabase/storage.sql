@@ -10,6 +10,9 @@ on conflict (id) do update set public = true, file_size_limit = 2097152,
 -- v1.31 L4: no public LIST policy. The bucket is public, so pictures are served by their URL without one.
 -- The signed-in "owner select" policy is created by security_l4_v1_31.sql.
 drop policy if exists "product-images public read" on storage.objects;
+drop policy if exists "product-images owner select" on storage.objects;
+create policy "product-images owner select" on storage.objects for select to authenticated
+  using (bucket_id = 'product-images' and (storage.foldername(name))[1] = auth.uid()::text);
 
 drop policy if exists "product-images owner insert" on storage.objects;
 create policy "product-images owner insert" on storage.objects for insert to authenticated

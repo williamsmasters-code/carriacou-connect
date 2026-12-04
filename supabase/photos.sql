@@ -464,6 +464,11 @@ begin
     using (bucket_id = 'product-images' and (
       (storage.foldername(name))[1] = auth.uid()::text
       or exists (select 1 from public.vendors v where v.owner_id::text = (storage.foldername(objects.name))[1] and public.vendor_perm(v.id, 'products_edit'))))$p$;
+  execute 'drop policy if exists "product-images owner select" on storage.objects';
+  execute $p$create policy "product-images owner select" on storage.objects for select to authenticated
+    using (bucket_id = 'product-images' and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or exists (select 1 from public.vendors v where v.owner_id::text = (storage.foldername(objects.name))[1] and public.vendor_perm(v.id, 'products_edit'))))$p$;
 end $$;
 
 notify pgrst, 'reload schema';
