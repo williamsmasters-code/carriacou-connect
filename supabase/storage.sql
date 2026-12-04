@@ -7,9 +7,9 @@ values ('product-images','product-images', true, 2097152, array['image/jpeg','im
 on conflict (id) do update set public = true, file_size_limit = 2097152,
   allowed_mime_types = array['image/jpeg','image/png','image/webp'];
 
+-- v1.31 L4: no public LIST policy. The bucket is public, so pictures are served by their URL without one.
+-- The signed-in "owner select" policy is created by security_l4_v1_31.sql.
 drop policy if exists "product-images public read" on storage.objects;
-create policy "product-images public read" on storage.objects for select
-  using (bucket_id = 'product-images');
 
 drop policy if exists "product-images owner insert" on storage.objects;
 create policy "product-images owner insert" on storage.objects for insert to authenticated
