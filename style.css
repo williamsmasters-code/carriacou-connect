@@ -1319,7 +1319,7 @@ body.bd-fs header{display:none}
 .bd-reason{margin:.6rem 0;padding:.5rem .7rem;border-radius:10px;background:#f3f4f6}
 .bd-items{margin-top:.6rem}
 .bd-kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;align-items:start}.bd-col{background:#04202c08;border-radius:14px;padding:.6rem}
-.bd-col h2{margin:.1rem 0 .5rem;font-size:1.05rem;text-transform:uppercase;letter-spacing:.05em}.bd-kc .bd-tk{margin:-.2rem 0 .6rem;font-size:.98rem}.bd-kc .bd-name{font-size:1.4rem}
+.bd-col>h2{margin:.1rem 0 .5rem;font-size:1.05rem;text-transform:uppercase;letter-spacing:.05em}.bd-kc .bd-tk{margin:-.2rem 0 .6rem;font-size:.98rem}.bd-kc .bd-name{font-size:1.4rem}
 .bd-ri.flash,.bd-kc.flash .bd-ri{animation:bdflash 1s ease-in-out 6}
 @keyframes bdflash{0%,100%{background:#fff}50%{background:#ffd8cc}}
 body.bd-flashing .bd-bar{animation:bdbar .65s ease-in-out 4}@keyframes bdbar{50%{background:var(--coral)}}

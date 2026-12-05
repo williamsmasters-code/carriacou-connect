@@ -18,7 +18,7 @@ const missing=m=>/Could not find the function|schema cache|PGRST202|does not exi
 const transient=e=>!navigator.onLine||/fetch|network|timeout|load failed|offline|503|502|504|ECONN/i.test((e&&(e.message||e))||'');
 const S={sb:null,user:null,vid:null,access:[],info:null,orders:[],done:[],sel:null,seen:null,flash:new Set(),
  view:LS.get('cc_board_view','split'),filter:'all',muted:LS.get('cc_board_mute',false),awake:LS.get('cc_board_awake',true),started:false,
- q:[],busy:false,conn:'ok',lastOk:0,loading:false,again:false,wake:null,ac:null,err:'',phoneDetail:false,timer:null};
+ q:[],busy:false,conn:'ok',lastOk:0,loading:false,again:false,wake:null,ac:null,err:'',draft:{},phoneDetail:false,timer:null};
 const qkey=()=>'cc_board_q_'+S.vid;
 const narrow=()=>window.matchMedia('(max-width:759px)').matches;
 
@@ -64,7 +64,7 @@ async function pump(){if(S.busy||!S.q.length)return;S.busy=true;
  try{while(S.q.length){const a=S.q[0];let r;try{r=await send(a)}catch(e){r={error:{message:(e&&e.message)||'Network error'}}}
   if(r&&r.error&&transient(r.error)){a.tries++;LS.set(qkey(),S.q);setConn('queue');paint();const wait=Math.min(30000,2000*Math.pow(2,Math.min(a.tries-1,4)));
    await new Promise(res=>{S.retryRes=res;setTimeout(res,wait)});continue}
-  S.q.shift();LS.set(qkey(),S.q);
+  S.q.shift();LS.set(qkey(),S.q);if(a.kind==='accept'&&!(r&&r.error))delete S.draft[a.oid];
   if(r&&r.error){toast(missing(r.error.message)?'The Order Board needs the v1.32 database update (order_board_v1_32.sql).':(r.error.message||'Something went wrong'),true)}
   else if(a.kind==='accept')toast('Accepted '+(a.num||'')+(r.data&&r.data.ready_estimate_at?' · ready around '+tm(r.data.ready_estimate_at)+' AST':''));
   else if(a.kind==='decline')toast('Declined '+(a.num||'')+'. The customer has been told why.');
@@ -101,8 +101,8 @@ function detail(o){if(!o)return `<div class="bd-none"><p>${S.orders.length?'Pick
  let act='';
  if(!can)act='<p class="muted">You can view orders here. Ask the shop owner for order permissions to accept or change them.</p>';
  else if(o.status==='placed')act=`<div class="bd-acc"><div class="bd-sug">Suggested wait <b>${sg} min</b><small>${esc(sugWhy())}</small></div>
-   <div class="bd-mins"><button type="button" class="btn ghost bd-sm" data-adj="-5"${dis}>−5</button><label class="bd-ml"><input id="bd-min" type="number" inputmode="numeric" min="1" max="600" value="${sg}" aria-label="Wait in minutes"> min</label><button type="button" class="btn ghost bd-sm" data-adj="5"${dis}>+5</button><button type="button" class="btn ghost bd-sm" data-adj="10"${dis}>+10</button></div>
-   <div class="bd-btns"><button type="button" class="btn bd-big" id="bd-accept"${dis}>Accept · ready in <span id="bd-acc-m">${sg}</span> min</button><button type="button" class="btn ghost" id="bd-decline"${dis}>Decline…</button></div></div>`;
+   <div class="bd-mins"><button type="button" class="btn ghost bd-sm" data-adj="-5"${dis}>−5</button><label class="bd-ml"><input id="bd-min" type="number" inputmode="numeric" min="1" max="600" value="${S.draft[o.id]||sg}" aria-label="Wait in minutes"> min</label><button type="button" class="btn ghost bd-sm" data-adj="5"${dis}>+5</button><button type="button" class="btn ghost bd-sm" data-adj="10"${dis}>+10</button></div>
+   <div class="bd-btns"><button type="button" class="btn bd-big" id="bd-accept"${dis}>Accept · ready in <span id="bd-acc-m">${S.draft[o.id]||sg}</span> min</button><button type="button" class="btn ghost" id="bd-decline"${dis}>Decline…</button></div></div>`;
  else if(o.status==='confirmed')act=`<div class="bd-eta${late(o)?' late':''}"><span>Ready around</span><b>${esc(tm(o.ready_estimate_at))} AST</b><small>${esc(etaText(o))}</small></div>
    <div class="bd-mins"><span class="muted">More time:</span><button type="button" class="btn ghost bd-sm" data-add="5"${dis}>+5 min</button><button type="button" class="btn ghost bd-sm" data-add="10"${dis}>+10 min</button><button type="button" class="btn ghost bd-sm" data-add="-5"${dis}>−5 min</button><button type="button" class="btn ghost bd-sm" id="bd-seteta"${dis}>Set…</button></div>
    <div class="bd-btns"><button type="button" class="btn alt bd-big" data-to="ready"${dis}>Ready</button><button type="button" class="btn ghost" id="bd-decline"${dis}>Cancel order…</button></div>`;
@@ -110,8 +110,8 @@ function detail(o){if(!o)return `<div class="bd-none"><p>${S.orders.length?'Pick
  else if(o.status==='out_for_delivery')act=`<div class="bd-btns"><button type="button" class="btn bd-big" data-to="completed"${dis}>Delivered</button></div>`;
  else if(o.status==='cancelled')act=`<p class="bd-reason"><b>Declined:</b> ${esc(reasonText(o.cancel_reason)||'no reason given')}${o.cancel_note?' · “'+esc(o.cancel_note)+'”':''}</p>`;
  const paid=C.payPill?C.payPill(o):'';
- return `<article class="bd-tk st-${o.status}"><header class="bd-th"><div><div class="bd-num">${esc(o.order_number||'')}</div><h2 class="bd-name">${esc(o.contact_name||'Customer')}</h2></div>
-  <div class="bd-tags"><span class="bd-ch ch-${o.fulfilment==='delivery'?'del':'pick'} big">${chan(o)}</span>${C.stPill?C.stPill(o.status):''}</div></header>
+ return `<article class="bd-tk st-${o.status}"><div class="bd-th"><div><div class="bd-num">${esc(o.order_number||'')}</div><h2 class="bd-name">${esc(o.contact_name||'Customer')}</h2></div>
+  <div class="bd-tags"><span class="bd-ch ch-${o.fulfilment==='delivery'?'del':'pick'} big">${chan(o)}</span>${C.stPill?C.stPill(o.status):''}</div></div>
   <p class="bd-meta">Ordered ${esc(tm(o.created_at))} AST (${esc(ago(o.created_at))})${o.contact_phone?` · <a href="tel:${esc(o.contact_phone)}">${esc(o.contact_phone)}</a>`:''}${o.storefront_name?' · '+esc(o.storefront_name):''} · EC$${esc(Number(o.total_xcd||0).toFixed(2))} ${paid}</p>
   ${o.fulfilment==='delivery'&&o.delivery_address?`<p class="bd-meta">Deliver to: ${esc(o.delivery_address)}</p>`:''}
   ${o.is_catering?`<p class="kt-cat"><b>CATERING</b> for ${esc(dt(o.scheduled_for))}</p>`:''}
@@ -193,7 +193,7 @@ function wire(){document.addEventListener('click',e=>{const t=e.target.closest('
  if(t.id==='bd-print'){if(C.kitchen)C.kitchen.open(S.orders.filter(x=>['placed','confirmed'].includes(x.status)));return}
  if(t.id==='bd-set'){settingsDlg();return}
  if(!o)return;
- if(t.dataset.adj){const i=$('#bd-min');i.value=Math.max(1,Math.min(600,(+i.value||suggest())+(+t.dataset.adj)));upd();return}
+ if(t.dataset.adj){const i=$('#bd-min');i.value=Math.max(1,Math.min(600,(+i.value||suggest())+(+t.dataset.adj)));S.draft[o.id]=+i.value;upd();return}
  if(t.id==='bd-accept'){const m=Math.round(+$('#bd-min').value);if(!(m>=1&&m<=600)){toast('Enter a wait between 1 and 600 minutes',true);return}enqueue({kind:'accept',oid:o.id,num:o.order_number,minutes:m});return}
  if(t.dataset.add){const base=Math.max(Date.now(),o.ready_estimate_at?new Date(o.ready_estimate_at).getTime():Date.now());const pend=pendingFor(o.id).filter(a=>a.kind==='eta').pop();
   const from=pend?pend.target:base;enqueue({kind:'eta',oid:o.id,num:o.order_number,target:Math.max(Date.now()+60000,from+(+t.dataset.add)*60000)});return}
@@ -206,7 +206,7 @@ function wire(){document.addEventListener('click',e=>{const t=e.target.closest('
  window.addEventListener('offline',()=>{setConn('offline');paint()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refresh();if(S.started&&S.awake)keepAwake(true)}});
  let w=narrow();window.addEventListener('resize',()=>{if(narrow()!==w){w=narrow();paint()}})}
-function upd(){const s=$('#bd-acc-m'),i=$('#bd-min');if(s&&i)s.textContent=Math.round(+i.value)||'?'}
+function upd(){const s=$('#bd-acc-m'),i=$('#bd-min');if(s&&i){s.textContent=Math.round(+i.value)||'?';if(S.sel&&+i.value>0)S.draft[S.sel]=Math.round(+i.value)}}
 
 // ---------- start ----------
 async function start(){const m=main();m.classList.add('bd-main');document.body.classList.add('bd-page');
@@ -225,7 +225,7 @@ async function start(){const m=main();m.classList.add('bd-main');document.body.c
  if(C.live)C.live.on(n=>{if(!n)return;if(n.kind==='poll_tick'||n.vendor_id===S.vid||n.ref_type==='order')soon()});
  // own polling: quick when realtime is not live (or there are actions waiting), slower otherwise; also repaints the minute counters
  const POLL=window.CC_BOARD_POLL_MS||20000;let last=Date.now();
- S.timer=setInterval(()=>{const live=C.live&&C.live.state==='live';const due=Date.now()-last>=(live&&!S.q.length?60000:POLL);
+ S.timer=setInterval(()=>{const live=C.live&&C.live.state==='live';const due=Date.now()-last>=(live&&!S.q.length?(window.CC_BOARD_LIVE_POLL_MS||60000):POLL);
   if(due){last=Date.now();refresh();if(S.q.length&&S.retryRes)S.retryRes()}else if(!document.querySelector('.bd-dlgw')&&document.activeElement&&document.activeElement.id!=='bd-min')paint()},window.CC_BOARD_TICK_MS||15000)}
 C.board={_s:S,refresh,suggest};
 start().catch(e=>{console.error(e);const m=main();if(m)m.insertAdjacentHTML('beforeend','<div class="notice err">Something went wrong. Please refresh.</div>')});
