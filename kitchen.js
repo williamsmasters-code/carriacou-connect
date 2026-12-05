@@ -40,5 +40,5 @@ function open(orders,o={}){let d=document.getElementById('kt-dlg');if(d)d.remove
  const key=e=>{if(e.key==='Escape')close()};
  paint(orders);document.body.appendChild(d);document.addEventListener('keydown',key);d.querySelector('#kt-close').focus();
  return {update:paint,close}}
-C.kitchen={open,split,waiting:orders=>(orders||[]).filter(o=>o.placed_while_closed&&o.status==='placed').length};
+C.kitchen={open,split,itemHtml,ticket,waiting:orders=>(orders||[]).filter(o=>o.placed_while_closed&&o.status==='placed').length};
 })();

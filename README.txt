@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.31 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
+CARRIACOU CONNECT MARKETPLACE v1.32 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1320,3 +1320,23 @@ v1.31 SECURITY FIXES (Security_Review M1, M2, M3, M5; M4 deferred until go-live)
       tax_delivery.sql, standard_analytics.sql, storefront_options.sql, storefront_foodstore.sql, storefront_building.sql, storefront_automotive.sql
       (place_order functions) or storage.sql / photos.sql (storage policies), run security_v1_31.sql again afterwards.
   Tests: test/pgsecurity.mjs and test/security_flow.js (+ mock_security.js). Browser tests now bypass the service worker (it would serve the real library).
+
+v1.32 ORDER BOARD (Pizzeria plan, Phase 1)
+  board.html + board.js: a tablet-first screen for taking orders, opened from the "Order board" button on the Orders tab (the old Kitchen view
+      is still there as "Kitchen view", and the board's Print button opens it). Left rail New / Preparing / Ready (+ Done, last 12 hours);
+      the chosen ticket on the right: name, Pickup or Delivery, phone, items with Whole / Left half / Right half, notes, payment.
+      New order: suggested wait = the shop's ready time (Storefront, default 20 min) + 3 min per ticket already being made, at most +30
+      (the owner can change both under "Wait settings"); Accept with that wait or change it (-5/+5/+10 or type it). Preparing: +5/+10/-5 or
+      Set..., then Ready. Ready: Collected (or Out for delivery, then Delivered). Decline / Cancel with a reason (too busy, sold out, cannot make
+      it, customer asked, other) and an optional note of up to 140 characters; the customer sees both on the order page and in the notification.
+      Phones: one stacked list with filter chips; tap a ticket to open it. Wide screens: "Columns" switches to a three-column board.
+      Sound + flash for new orders: the sound starts only after "Start the board" is tapped (browser rule), with a mute button; the screen
+      is kept awake where the browser allows it. Live through the notification bell's realtime channel, plus polling every 20 s when
+      realtime is down; taps made while offline are queued (kept on the device) and retried, and a banner says so.
+  Customer order page: the "Ready around" time updates live when the shop changes it ("about N min from now"), and a declined order shows why.
+  SQL: supabase/order_board_v1_32.sql (migration name order_board_v1_32). Run it LAST, after security_l4_v1_31.sql (needs orders, staff,
+      realtime, storefront_templates). Safe to re-run. Adds orders.cancel_reason / cancel_note, two board settings on vendor_template_settings,
+      vendor_board, vendor_board_settings_save, vendor_order_accept, vendor_order_set_eta, vendor_order_decline (owner or team member with
+      orders_update; settings: owner only). Without it the board says the database update is needed; the order cards keep working.
+  Not in this release (Phase 2/3): dine-in, tables, QR menus, kiosk, walk-in channels, throttle changes.
+  Tests: test/pgboard.mjs (Postgres), test/board_flow.js + mock_board.js (browser, tablet and phone screenshots in screens/v1_32).
