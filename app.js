@@ -93,7 +93,16 @@ if(DATA.live&&window.CC.configured){(async()=>{try{const sb=await window.CC.clie
  const r=await sb.rpc('my_vendor_access');if(r.error||!Array.isArray(r.data))return;
  const a=r.data.find(x=>x&&x.vendor_id===v.id&&(x.is_owner||(x.status==='active'&&['admin','subadmin'].includes(x.role))));if(!a||document.getElementById('sfTeamBar'))return;
  const bar=document.createElement('div');bar.className='sf-teambar';bar.id='sfTeamBar';
- bar.innerHTML='<span>'+(a.is_owner?'This is your shop.':'You manage this shop.')+'</span><a class="btn sm" id="sfEditBtn" href="dashboard-vendor.html?v='+encodeURIComponent(v.id)+'#storefront">Edit storefront</a><a class="btn ghost sm" href="dashboard-vendor.html?v='+encodeURIComponent(v.id)+'">Vendor dashboard</a>';
+ let boardLink='';
+ if(a.is_owner&&window.CC.boardEntry){
+  const isTpl=window.CC.boardEntry.isTpl;
+  const keyOf=s=>s&&(s.template||s.template_key||(s.info&&s.info.template));
+  let food=isTpl(keyOf(sf));
+  if(!food&&sf&&Array.isArray(sf.siblings))food=sf.siblings.some(s=>isTpl(keyOf(s)));
+  if(!food){try{const lr=await sb.rpc('shop_layout',{p_vendor:v.id});food=!!(lr.data&&lr.data.mode==='template'&&isTpl(lr.data.template))}catch(e){}}
+  if(food)boardLink=window.CC.boardEntry.publicHtml(v.id);
+ }
+ bar.innerHTML='<span>'+(a.is_owner?'This is your shop.':'You manage this shop.')+'</span>'+boardLink+'<a class="btn sm" id="sfEditBtn" href="dashboard-vendor.html?v='+encodeURIComponent(v.id)+'#storefront">Edit storefront</a><a class="btn ghost sm" href="dashboard-vendor.html?v='+encodeURIComponent(v.id)+'">Vendor dashboard</a>';
  const el=$('#v');el.parentNode.insertBefore(bar,el)}catch(e){}})()}
 if(DATA.live&&window.CC.configured&&window.CC.reviews){(async()=>{try{const sb=await window.CC.client();let b=document.getElementById('rv-shop');if(!b){b=document.createElement('div');b.id='rv-shop';$('#v').before(b)}await window.CC.reviews.shopMount(b,sb,v.id)}catch(e){}})()}
 if(DATA.live&&window.CC.configured&&window.CC.shopGiftCards){(async()=>{try{const sb=await window.CC.client();let b=document.getElementById('sgc-pub-mount');if(!b){b=document.createElement('div');b.id='sgc-pub-mount';$('#v').after(b)}window.CC.shopGiftCards.maybePublic(b,sb,v.id)}catch(e){}})()}},

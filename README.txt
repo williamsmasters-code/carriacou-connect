@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.32 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
+CARRIACOU CONNECT MARKETPLACE v1.32.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1351,3 +1351,11 @@ v1.32 ORDER BOARD (Pizzeria plan, Phase 1)
   template. SQL: supabase/storefront_preset_savings_v1_32.sql (run last, after order_board_v1_32.sql).
   Not in this release (Phase 2/3): dine-in, tables, QR menus, kiosk, walk-in channels, throttle changes.
   Tests: test/pgboard.mjs, test/pgpizzeria.mjs, test/board_flow.js + mock_board.js, test/pizzeria_flow.js (screenshots in screens/v1_32).
+
+v1.32.1 OPEN ORDER BOARD ENTRY POINTS (local follow-up; not pushed until Daniel says so)
+  A prominent "Open Order Board" card or button, using the same Pizzeria / Restaurant live-storefront gating as the
+  Orders-tab "Order board" button (Kitchen view is unchanged). Shown near the top of the Vendor dashboard; at the top
+  of the Vendor Studio storefront setup for a live Pizzeria or Restaurant; on the Storefront tab editor card for those
+  storefronts; and as a small owner-only link on the public shop page (in the existing team bar, never shown to customers).
+  A live "N new" count is included when the dashboard has already loaded new orders (no new migration). Service worker VERSION v1.32.1.
+

@@ -257,6 +257,8 @@ async vendordash(){
   let useBoard=sfs.some(boardSf);
   if(!sfs.length){try{const lr=await sb.rpc('shop_layout',{p_vendor:vendor.id});useBoard=!!(lr.data&&lr.data.mode==='template'&&BOARD_TPL.includes(lr.data.template))}catch(e){}}
   const boardList=sfs.length?olist.filter(o=>boardSf(sfs.find(x=>x.id===sfOf(o)))):olist;
+  const boardNew=useBoard?boardList.filter(o=>o.status==='placed').length:0;
+  if(window.CC){window.CC._useBoard=!!useBoard;window.CC._boardNewCount=boardNew}
   let sffilter='';try{sffilter=localStorage.getItem(sfKey)||'';if(!sfs.some(s=>s.id===sffilter))sffilter=''}catch(e){}
   const sfOrdersAll=()=>olist;
   const sfList=()=>sffilter?olist.filter(o=>sfOf(o)===sffilter):olist;
@@ -268,6 +270,7 @@ async vendordash(){
   <p class="muted">${esc(vendor.location||'')} ${vendor.description?'· '+esc(vendor.description):''}</p>
   <p class="payquick">${isOwner||can('refunds')?'<a class="btn alt" href="funds.html'+(acc.length>1?'?v='+encodeURIComponent(vendor.id):'')+'">CC Cash</a> ':''}${can('pos')&&FL.wallet_mode!=='off'?`<a class="btn ghost" href="pos.html${acc.length>1?'?v='+encodeURIComponent(vendor.id):''}">POS: charge a customer (test)</a>`:''}${isOwner&&!legacy?' <a class="btn ghost" href="tiers.html">Plans</a>':''}</p>
   ${!isOwner?`<p class="notice roleinfo">You are signed in as <b>${esc(window.CC.ROLE_LABEL[me.role]||me.role)}</b> for ${esc(vendor.name)}. ${me.role==='staff'?'You can manage orders, take POS payments and write order notes.':'You can also manage products, issue refunds and see analytics.'}</p>`:''}
+  ${useBoard&&can('orders_view')&&window.CC.boardEntry?window.CC.boardEntry.cardHtml(vendor.id,boardNew):''}
   ${TABS.includes('products')?'':'<div id="vnbox"></div><div id="onbox"></div>'}
   <div id="vtabs-anchor"></div><div class="dtabs vtabs" id="vtabs" role="tablist">${TABS.includes('products')?'<button data-t="products" role="tab">Products</button>':''}${TABS.includes('orders')?`<button data-t="orders" role="tab">Orders${newN?` <b class="nbadge" title="New orders">${newN}</b>`:''}<span id="tnb"></span></button>`:''}${TABS.includes('analytics')?'<button data-t="analytics" role="tab">Analytics</button>':''}${TABS.includes('campaigns')?'<button data-t="campaigns" role="tab">Campaigns</button>':''}${TABS.includes('delivery')?'<button data-t="delivery" role="tab">'+(FL.delivery_enabled===true?'Delivery &amp; tax':'Pickup &amp; tax')+'</button>':''}${TABS.includes('reviews')?'<button data-t="reviews" role="tab">Reviews</button>':''}${TABS.includes('storefront')?'<button data-t="storefront" role="tab">Storefront</button>':''}${TABS.includes('giftcards')?'<button data-t="giftcards" role="tab">Gift cards</button>':''}${TABS.includes('team')?'<button data-t="team" role="tab">Team &amp; plan</button>':''}</div>
   <div id="tab-products"><div class="ptop">${TABS.includes('products')?'<div id="vnbox"></div><div id="onbox"></div>':''}

@@ -444,7 +444,21 @@ function orderLines(o){
 
 // v1.23: the chosen options and special instructions of one order line (order_items.options_summary / line_note), for receipts and vendor views
 function optLine(it){if(!it)return '';const s=it.options_summary||it.summary||'',n=it.line_note||it.note||'';return (s?'<span class="oi-opts">'+String(s).split(' · ').map(esc).join('<br>')+'</span>':'')+(n?'<span class="oi-note">Note: '+esc(n)+'</span>':'')}
-window.CC={cancelWhy,optLine,linesCount,cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,youSavedText,cartMerchandise,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
+
+// v1.32.1: shared "Open Order Board" entry points (dashboard, studio, storefront editor, owner public bar).
+// Same gating as the Orders-tab button: a live Pizzeria or Restaurant storefront.
+const BOARD_TPL=['pizzeria','restaurant'];
+const boardIsTpl=k=>BOARD_TPL.includes(k);
+const boardHref=id=>'board.html?v='+encodeURIComponent(id);
+const boardCount=n=>Number(n)>0?(' · '+Number(n)+' new'):'';
+const boardCard=(id,n,where)=>`<aside class="ob-entry" id="ob-${where}" aria-label="Order board"><div class="ob-copy"><b>Order board</b><span class="muted">Accept incoming orders, set a wait, and mark them ready</span></div><a class="btn" id="ob-open-${where}" href="${boardHref(id)}">Open Order Board${boardCount(n)}</a></aside>`;
+const boardEntry={TPL:BOARD_TPL,isTpl:boardIsTpl,href:boardHref,
+  cardHtml:(id,n)=>boardCard(id,n,'dash'),
+  studioHtml:(id,n)=>boardCard(id,n,'studio'),
+  sfmHtml:(id,n)=>`<a class="btn sm" id="ob-open-sfm" href="${boardHref(id)}">Open Order Board${boardCount(n)}</a>`,
+  publicHtml:id=>`<a class="btn sm" id="ob-open-public" href="${boardHref(id)}">Open Order Board</a>`};
+
+window.CC={cancelWhy,boardEntry,optLine,linesCount,cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,youSavedText,cartMerchandise,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
  xcd:n=>'EC$'+Number(n).toFixed(2)};
 layout();
 })();

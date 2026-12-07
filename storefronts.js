@@ -52,7 +52,7 @@ async function mount(el,o){
   return `<div class="sfm-card" id="sfm-card" data-sf="${esc(s.id)}">
    <div class="sfm-head"><div><h4>${esc(s.name)} <span class="sfs-pill ${cls}">${esc(lab)}</span></h4>
     <p class="muted">${esc(tLabel(s.template_key))}${s.location_name?' · '+esc(s.location_name):''}${s.address?' · '+esc(s.address):''}</p></div>
-    <div class="sfm-acts">${live?`<a class="btn ghost sm" id="sfm-open" href="${esc(pageUrl(s))}" target="_blank" rel="noopener">Open public page</a>`:''}
+    <div class="sfm-acts">${live&&C.boardEntry&&C.boardEntry.isTpl(s.template_key)?C.boardEntry.sfmHtml(vendor.id,C._boardNewCount):''}${live?`<a class="btn ghost sm" id="sfm-open" href="${esc(pageUrl(s))}" target="_blank" rel="noopener">Open public page</a>`:''}
     ${own&&!s.is_primary&&s.status==='live'?'<button type="button" class="btn ghost sm" id="sfm-pause">Pause</button>':''}${own&&s.status==='paused'?'<button type="button" class="btn sm" id="sfm-resume">Reopen</button>':''}</div></div>
    ${s.is_primary||['live','paused'].includes(s.status)?`<p class="sfm-sales"><b>Last 30 days:</b> ${sl.orders} order${sl.orders===1?'':'s'} · ${xcd(sl.sales_xcd)} <a href="#orders" class="muted">See orders</a></p>`:''}
    ${s.is_primary?'<p class="muted">Your main storefront is your shop page as it has always been (vendor.html?id=…). Its template and shop-wide settings are further down this tab; its own look (colours, fonts, layout) is just below.</p>':''}

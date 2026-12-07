@@ -1338,3 +1338,15 @@ body.bd-flashing .bd-bar{animation:bdbar .65s ease-in-out 4}@keyframes bdbar{50%
  .bd-name{font-size:1.5rem}.bd-btns .btn{flex:1 1 100%}
 }
 @media print{body.bd-page.kt-printing main>*:not(#kt-dlg){display:none!important}}
+
+/* v1.32.1 Open Order Board entry points: dashboard, studio, storefront editor, owner public bar */
+.ob-entry{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem 1rem;margin:.8rem 0 1rem;padding:.9rem 1.05rem;border-radius:16px;background:var(--abyss,#04202c);color:#fff;box-shadow:0 10px 24px -14px #04202ccc}
+.ob-entry .ob-copy{flex:1 1 12rem;min-width:0}
+.ob-entry b{display:block;font-size:1.15rem;color:#fff;margin:0 0 .15rem}
+.ob-entry .muted{color:#cfe3e6}
+.ob-entry .btn{width:auto;min-height:48px;padding:.7rem 1.15rem;font-weight:800;background:var(--spice,#b4451d);color:#fff;white-space:nowrap;flex:0 0 auto}
+.ob-entry .btn:hover{filter:brightness(1.08)}
+#sfs-mount .ob-entry,#sfm-card .ob-entry{margin:.7rem 0}
+@media (max-width:600px){.ob-entry{padding:.85rem .9rem}.ob-entry .btn{width:100%;text-align:center}}
+#sfTeamBar #ob-open-public{background:var(--spice,#b4451d);color:#fff;box-shadow:none;font-weight:800}
+#sfm-card #ob-open-sfm{font-weight:800;min-height:44px}
