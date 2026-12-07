@@ -322,6 +322,8 @@ details.notes{margin:.7rem 0;border-top:1px dashed #10252e26;padding-top:.5rem}d
 .cpmain{min-width:0;flex:1 1 260px;overflow-wrap:anywhere}.cpact{display:flex;gap:.4rem;flex-wrap:wrap}.cpact .btn{width:auto}
 .codebox{margin:.8rem 0}.coderow{display:flex;gap:.5rem;align-items:stretch}.coderow input{flex:1;min-width:0;text-transform:uppercase}.coderow .btn{width:auto;white-space:nowrap}
 .oline.disc{color:#9be8a8}
+.oline.save,.cs-save{color:#147a3c;font-weight:600}
+.psave{display:block;margin:.15rem 0 0;color:#147a3c;font-weight:600}
 .promos{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:.4rem 0 1.6rem}
 .promo{display:flex;flex-direction:column;gap:.25rem;padding:1.1rem 1.2rem;border-radius:22px;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--spice),var(--coral) 60%,var(--gold));box-shadow:var(--sh);transition:transform .2s}
 .promo:hover{transform:translateY(-3px)}.promo b{font-family:var(--disp);font-size:1.3rem}.promo-v{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.9}.promo small{opacity:.9}

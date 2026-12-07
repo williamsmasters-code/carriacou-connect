@@ -1,6 +1,8 @@
 -- =====================================================================================================
 -- v1.32 Pizzeria Order Board, Phase 1 (Pizzeria_Order_Board_Plan.txt, section 8; Daniel: "use the defaults", t179u)
--- Run AFTER storefront_templates.sql, staff.sql and realtime.sql (any time after them; it does not touch place_order).
+-- t180u (7 Dec 2026): the board is only for shops that run a live Pizzeria or Restaurant storefront template
+--   (any of the vendor's storefronts). Other templates keep the usual order-card status flow, including cancel.
+-- Run AFTER storefronts.sql (needs _shop_has_template / _template_live_primary), staff.sql and realtime.sql.
 -- Safe to run more than once.
 --
 --  * orders.cancel_reason / cancel_note: why the shop declined or cancelled (short list + optional note), shown to the customer.
@@ -50,6 +52,34 @@ language sql immutable set search_path = public, pg_temp as $$
     when 'other' then 'Other reason'
   end $$;
 
+
+-- t180u: the board is only for a live Pizzeria or Restaurant template (the main storefront or any extra one).
+create or replace function public._board_template(p_key text) returns boolean
+language sql immutable set search_path = public, pg_temp as $$
+  select p_key in ('pizzeria','restaurant');
+$$;
+
+create or replace function public._board_shop(p_vendor uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select public._shop_has_template(p_vendor, 'pizzeria') or public._shop_has_template(p_vendor, 'restaurant');
+$$;
+
+-- template of one storefront: the main one uses vendor_layouts; extra storefronts use storefronts.template_key.
+-- a missing storefront_id follows the main storefront (the same rule as old orders on the Orders tab).
+create or replace function public._board_sf_key(p_vendor uuid, p_storefront uuid) returns text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case
+    when p_storefront is null then public._template_live_primary(p_vendor)
+    else (select case when s.is_primary then public._template_live_primary(p_vendor) else s.template_key end
+            from public.storefronts s where s.id = p_storefront and s.vendor_id = p_vendor)
+  end;
+$$;
+
+create or replace function public._board_order_ok(p_vendor uuid, p_storefront uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select public._board_shop(p_vendor) and public._board_template(public._board_sf_key(p_vendor, p_storefront));
+$$;
+
 -- suggested wait in minutes for a new order at this shop right now
 create or replace function public._board_suggest(p_vendor uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -59,7 +89,7 @@ begin
   base := coalesce(public._shop_ready_minutes(s), 20);
   per := coalesce(s.board_ticket_minutes, 3);
   cap := coalesce(s.board_extra_cap_minutes, 30);
-  select count(*)::int into n from public.orders where vendor_id = p_vendor and status = 'confirmed';
+  select count(*)::int into n from public.orders o where o.vendor_id = p_vendor and o.status = 'confirmed' and public._board_order_ok(o.vendor_id, o.storefront_id);
   extra := least(cap, per * n);
   return jsonb_build_object('minutes', least(600, base + extra), 'base', base, 'per_ticket', per, 'cap', cap, 'preparing', n, 'extra', extra,
                             'ready_minutes_set', public._shop_ready_minutes(s) is not null);
@@ -73,6 +103,7 @@ begin
   if not (public.vendor_perm(p_vendor, 'orders_view') or public.is_admin()) then raise exception 'Only the shop team can open the order board'; end if;
   select id, name, status into v from public.vendors where id = p_vendor;
   if not found then raise exception 'Shop not found'; end if;
+  if not public._board_shop(p_vendor) then raise exception 'The Order Board is for Pizzeria and Restaurant shops.'; end if;
   select * into s from public.vendor_template_settings where vendor_id = p_vendor;
   return jsonb_build_object('vendor_id', v.id, 'vendor_name', v.name, 'vendor_status', v.status,
     'can_update', public.vendor_perm(p_vendor, 'orders_update'), 'can_refund', public.vendor_perm(p_vendor, 'refunds'),
@@ -85,7 +116,13 @@ begin
        jsonb_build_object('k','too_busy','t','Too busy right now'), jsonb_build_object('k','sold_out','t','An item is sold out'),
        jsonb_build_object('k','cannot_make','t','We cannot make this'), jsonb_build_object('k','customer_request','t','Customer asked to cancel'),
        jsonb_build_object('k','other','t','Other')),
-    'now', now());
+    'now', now(),
+    'include_unassigned', public._board_template(public._template_live_primary(p_vendor)),
+    'board_storefronts', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'template_key', x.k) order by x.is_primary desc, x.position, x.created_at)
+      from (select sf.id, sf.name, sf.is_primary, sf.position, sf.created_at,
+                   case when sf.is_primary then public._template_live_primary(p_vendor) else sf.template_key end as k
+              from public.storefronts sf where sf.vendor_id = p_vendor and public._sf_active(sf)) x
+     where public._board_template(x.k)), '[]'::jsonb));
 end $$;
 
 create or replace function public.vendor_board_settings_save(p_vendor uuid, p jsonb) returns jsonb
@@ -93,6 +130,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare per int; cap int;
 begin
   if not public.vendor_perm(p_vendor, 'vendor_edit') then raise exception 'Only the shop owner can change the board settings'; end if;
+  if not public._board_shop(p_vendor) then raise exception 'The Order Board is for Pizzeria and Restaurant shops.'; end if;
   begin
     per := nullif(p->>'ticket_minutes', '')::int; cap := nullif(p->>'extra_cap_minutes', '')::int;
   exception when others then raise exception 'Use whole minutes'; end;
@@ -134,6 +172,7 @@ begin
   if auth.uid() is null then raise exception 'Please sign in'; end if;
   select * into o from public.orders where id = p_order for update;
   if not found or not public.vendor_perm(o.vendor_id, 'orders_update') then raise exception 'Order not found'; end if;
+  if not public._board_order_ok(o.vendor_id, o.storefront_id) then raise exception 'The Order Board is for Pizzeria and Restaurant shops.'; end if;
   if m is null then m := (public._board_suggest(o.vendor_id)->>'minutes')::int; end if;
   if m < 1 or m > 600 then raise exception 'The wait must be 1 to 600 minutes'; end if;
   if o.status = 'confirmed' then   -- already accepted (a repeated tap): nothing more to do
@@ -153,6 +192,7 @@ begin
   if (p_minutes is null) = (p_add is null) then raise exception 'Give either the minutes from now or the minutes to add'; end if;
   select * into o from public.orders where id = p_order for update;
   if not found or not public.vendor_perm(o.vendor_id, 'orders_update') then raise exception 'Order not found'; end if;
+  if not public._board_order_ok(o.vendor_id, o.storefront_id) then raise exception 'The Order Board is for Pizzeria and Restaurant shops.'; end if;
   if o.status not in ('placed','confirmed') then raise exception 'The ready time can only change before the order is ready'; end if;
   if p_minutes is not null then
     if p_minutes < 1 or p_minutes > 600 then raise exception 'The wait must be 1 to 600 minutes'; end if;
@@ -178,6 +218,7 @@ begin
   nt := regexp_replace(nt, '[[:cntrl:]]+', ' ', 'g');
   select * into o from public.orders where id = p_order for update;
   if not found or not public.vendor_perm(o.vendor_id, 'orders_update') then raise exception 'Order not found'; end if;
+  if not public._board_order_ok(o.vendor_id, o.storefront_id) then raise exception 'The Order Board is for Pizzeria and Restaurant shops.'; end if;
   if o.status = 'cancelled' then return jsonb_build_object('id', o.id, 'status', o.status, 'repeat', true); end if;
   if o.status not in ('placed','confirmed','ready') then raise exception 'This order can no longer be cancelled'; end if;
   update public.orders set status = 'cancelled', cancel_reason = p_reason, cancel_note = nt where id = o.id returning * into o;
@@ -189,7 +230,8 @@ begin
   return jsonb_build_object('id', o.id, 'status', o.status, 'cancel_reason', o.cancel_reason, 'cancel_note', o.cancel_note);
 end $$;
 
-revoke all on function public._board_reason_label(text), public._board_suggest(uuid), public._board_eta_notice(uuid) from public, anon, authenticated;
+revoke all on function public._board_reason_label(text), public._board_suggest(uuid), public._board_eta_notice(uuid),
+  public._board_template(text), public._board_shop(uuid), public._board_sf_key(uuid, uuid), public._board_order_ok(uuid, uuid) from public, anon, authenticated;
 grant execute on function public._board_reason_label(text) to authenticated;
 revoke all on function public.vendor_board(uuid), public.vendor_board_settings_save(uuid, jsonb), public.vendor_order_accept(uuid, int),
   public.vendor_order_set_eta(uuid, int, int), public.vendor_order_decline(uuid, text, text) from public, anon;

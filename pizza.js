@@ -82,7 +82,7 @@ async function build(o,P,sb){
     <ul class="pz-opts">${g.options.map(x=>{const on=cur.find(c=>c.option_id===x.id),p=optPrice(g,x);
      return `<li class="pz-o${on?' on':''}${x.sold_out?' out':''}"><label><input type="${one?'radio':'checkbox'}" name="pz_${esc(g.id)}" value="${esc(x.id)}"${on?' checked':''}${x.sold_out?' disabled':''}>
       ${g.allow_half?`<span class="pz-dot" style="background:${col(x.name)}" aria-hidden="true"></span>`:''}<span class="optn">${esc(x.name)}${x.included&&g.free_rule==='included'?' <span class="optfree">Included</span>':''}${on&&freeMark[x.id]&&!(x.included&&g.free_rule==='included')?' <span class="optfree">Free</span>':''}</span>
-      <span class="optp">${x.sold_out?'Sold out':p>0?'+'+xcd(p)+(g.allow_half&&halfOf(g,x,p)!=null?' <small>½ '+xcd(halfOf(g,x,p))+'</small>':''):''}</span></label>
+      <span class="optp">${x.sold_out?'Currently unavailable':p>0?'+'+xcd(p)+(g.allow_half&&halfOf(g,x,p)!=null?' <small>½ '+xcd(halfOf(g,x,p))+'</small>':''):''}</span></label>
       ${g.allow_half&&on?`<div class="opthalf" role="group" aria-label="Where: ${esc(x.name)}">${['left','whole','right'].map(pl=>`<button type="button" data-half="${esc(x.id)}" data-pl="${pl}" class="${on.placement===pl?'on':''}" aria-pressed="${on.placement===pl}">${PL[pl]}</button>`).join('')}</div>`:''}</li>`}).join('')}</ul></fieldset>`}
   else body=`<div class="pz-review"><h3>Your pizza</h3><ul class="pz-list">${listHtml(P,pick)||'<li class="muted">Nothing chosen yet.</li>'}</ul>${P.groups.filter(g=>g.allow_half).map(g=>halfBreak(last,g)?`<p class="pz-halfnote"><b>${esc(g.name)} on halves:</b> ${esc(halfNote(g))}</p>${halfBreak(last,g)}`:'').join('')}
     ${P.line_note_enabled?`<label class="optnote">Special instructions (optional)<textarea id="opt-note" rows="2" maxlength="200" placeholder="e.g. well done, cut in squares">${esc(note)}</textarea><small><span id="opt-nc">${note.length}</span>/200</small></label>`:''}
@@ -116,8 +116,8 @@ async function build(o,P,sb){
   d.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{qty=Math.max(1,Math.min(99,qty+ +b.dataset.q));draw()});
   const qi=d.querySelector('#opt-q');if(qi)qi.onchange=()=>{qty=Math.max(1,Math.min(99,parseInt(qi.value)||1));draw()};
   const nt=d.querySelector('#opt-note');if(nt)nt.oninput=()=>{note=nt.value.slice(0,200);d.querySelector('#opt-nc').textContent=note.length;reprice()};
-  const go=d.querySelector('#opt-go');if(go)go.onclick=async()=>{go.disabled=true;const s=sel(),meta={summary:last.summary,unit:last.unit_price_xcd};
-   const res=edit?await C.cart.updateLine(o.line.lid,qty,s,note.trim(),meta):await C.cart.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,name:P.name});
+  const go=d.querySelector('#opt-go');if(go)go.onclick=async()=>{go.disabled=true;const s=sel(),meta={summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd};
+   const res=edit?await C.cart.updateLine(o.line.lid,qty,s,note.trim(),meta):await C.cart.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd,name:P.name});
    if(res&&res.error){msg=String(res.error.message||'Could not add this pizza.');draw();return}
    close();if(o.onDone)o.onDone({qty,summary:last.summary,edit})}};
  draw();price();return d}

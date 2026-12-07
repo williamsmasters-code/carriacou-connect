@@ -115,8 +115,10 @@ async function buildOrder(o,ex){
  // totals
  const OL=CC.orderLines?CC.orderLines(o):[];P.need(40+OL.length*15);P.S.y+=4;const tx=M+CW,lx=M+CW-190;
  const tl=(a,b,bold)=>{P.font(bold?12:10,bold?'bold':'normal',bold?P.NAVY:P.INK);P.d.text(a,lx,P.S.y+11);P.d.text(b,tx,P.S.y+11,{align:'right'});P.S.y+=bold?20:15};
- OL.filter(l=>l.kind!=='total'&&l.kind!=='info').forEach(l=>tl(l.k,(l.v<0?'- ':'')+money(Math.abs(l.v))));
+ OL.filter(l=>l.kind!=='total'&&l.kind!=='info'&&l.kind!=='save').forEach(l=>tl(l.k,(l.v<0?'- ':'')+money(Math.abs(l.v))));
  d.setDrawColor(...P.NAVY);d.setLineWidth(1);d.line(lx,P.S.y+1,tx,P.S.y+1);P.S.y+=5;tl('Total (XCD)',money(o.total_xcd),true);
+ const sv=OL.find(l=>l.kind==='save');if(sv){P.font(9,'italic',[16,110,50]);d.text(sv.k,tx,P.S.y+10,{align:'right'});P.S.y+=14}
+
  if(isOffP(o)){tl('Paid so far',money(o.amount_paid_xcd));tl('Balance due (XCD)',money(dueOf(o)),true)}
  OL.filter(l=>l.kind==='info').forEach(l=>{P.font(9,'normal',P.GREY);d.text(l.k.replace('Includes VAT','Total includes VAT')+': '+money(l.v),tx,P.S.y+9,{align:'right'});P.S.y+=14});
  if(o.vendor_vat_number){P.font(9,'normal',P.GREY);d.text('Vendor VAT number: '+clean(o.vendor_vat_number),tx,P.S.y+9,{align:'right'});P.S.y+=14}

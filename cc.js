@@ -226,7 +226,7 @@ const cart={
  _setLines(a){try{localStorage.setItem(this.LKEY,JSON.stringify((a||[]).slice(0,50)))}catch(e){}cartBadge();return this.lines()},
  _linesDirty(on){try{if(on===undefined)return localStorage.getItem(this.LDIRTY)==='1';if(on)localStorage.setItem(this.LDIRTY,'1');else localStorage.removeItem(this.LDIRTY)}catch(e){}return false},
  _lkey(pid,sel,note,wt,ln){return pid+'|'+JSON.stringify((sel||[]).map(x=>[x.option_id,x.placement||'whole']))+'|'+String(note||'').trim()+'|w'+(wt||'')+'|L'+(ln||'')},
- _fromServer(data){return (Array.isArray(data)?data:[]).filter(x=>x&&x.configured).map(x=>({lid:x.line_id,product_id:x.product_id,qty:x.qty,selections:x.selections||null,note:x.note||'',summary:x.summary||'',unit:x.unit_price_xcd!=null?Number(x.unit_price_xcd):null,ok:x.ok!==false,problem:x.problem||'',name:x.name||'',weight:x.weight!=null?Number(x.weight):null,weight_unit:x.weight_unit||null,estimated:!!x.estimated,length:x.length!=null?Number(x.length):null,sell_unit:x.sell_unit||null}))},
+ _fromServer(data){return (Array.isArray(data)?data:[]).filter(x=>x&&x.configured).map(x=>({lid:x.line_id,product_id:x.product_id,qty:x.qty,selections:x.selections||null,note:x.note||'',summary:x.summary||'',unit:x.unit_price_xcd!=null?Number(x.unit_price_xcd):null,regular:x.regular_unit_price_xcd!=null?Number(x.regular_unit_price_xcd):(x.regular!=null?Number(x.regular):null),ok:x.ok!==false,problem:x.problem||'',name:x.name||'',weight:x.weight!=null?Number(x.weight):null,weight_unit:x.weight_unit||null,estimated:!!x.estimated,length:x.length!=null?Number(x.length):null,sell_unit:x.sell_unit||null}))},
  _payload(a){return (a||this.lines()).map(l=>Object.assign({product_id:l.product_id,qty:l.qty,selections:l.selections||null,note:l.note||null},l.weight?{weight:l.weight}:{},l.length?{length:l.length}:{}))},
  async addLine(l){
   const q=this.qtyOf(l.qty||1);if(!this.idOk(l.product_id)||!q)return {error:{message:'Choose a quantity'}};
@@ -235,7 +235,7 @@ const cart={
     if(r&&!r.error){this._setLines(this._fromServer(r.data));return {data:this.lines()}}
     if(r&&r.error&&!/Could not find the function|schema cache|Failed to fetch|NetworkError/i.test(r.error.message||''))return {error:r.error}}}
   const a=this.lines(),k=this._lkey(l.product_id,l.selections,l.note,l.weight,l.length),hit=a.find(x=>this._lkey(x.product_id,x.selections,x.note,x.weight,x.length)===k);
-  if(hit){if(l.weight){hit.qty=1;hit.weight=l.weight;if(l.unit!=null)hit.unit=Number(l.unit);if(l.summary)hit.summary=l.summary}else if(l.length){hit.qty=Math.min(99,hit.qty+q);hit.length=l.length;if(l.unit!=null)hit.unit=Number(l.unit);if(l.summary)hit.summary=l.summary}else hit.qty=Math.min(99,hit.qty+q)}else a.push({lid:'local-'+uuid(),product_id:l.product_id,qty:l.weight?1:q,selections:l.selections||null,note:l.note||'',summary:l.summary||'',unit:l.unit!=null?Number(l.unit):null,ok:true,problem:'',name:l.name||'',weight:l.weight||null,length:l.length||null});
+  if(hit){if(l.weight){hit.qty=1;hit.weight=l.weight;if(l.unit!=null)hit.unit=Number(l.unit);if(l.regular!=null)hit.regular=Number(l.regular);if(l.summary)hit.summary=l.summary}else if(l.length){hit.qty=Math.min(99,hit.qty+q);hit.length=l.length;if(l.unit!=null)hit.unit=Number(l.unit);if(l.regular!=null)hit.regular=Number(l.regular);if(l.summary)hit.summary=l.summary}else hit.qty=Math.min(99,hit.qty+q)}else a.push({lid:'local-'+uuid(),product_id:l.product_id,qty:l.weight?1:q,selections:l.selections||null,note:l.note||'',summary:l.summary||'',unit:l.unit!=null?Number(l.unit):null,regular:l.regular!=null?Number(l.regular):null,ok:true,problem:'',name:l.name||'',weight:l.weight||null,length:l.length||null});
   this._setLines(a);if(this._owner()){this._linesDirty(true);this.schedule()}return {data:this.lines()}},
  async updateLine(lid,q,sel,note,meta){
   const a=this.lines(),i=a.findIndex(x=>x.lid===lid);if(i<0)return {error:{message:'That cart line is no longer there'}};
@@ -244,7 +244,7 @@ const cart={
    if(u){let r;try{r=await sb.rpc('cart_update_line',{p_line:lid,p_qty:q,p_selections:reconf?(sel||null):null,p_note:reconf?(note||null):null,p_reconfigure:reconf})}catch(e){r={error:e}}
     if(r&&!r.error){this._setLines(this._fromServer(r.data));return {data:this.lines()}}
     if(r&&r.error&&!/Could not find the function|schema cache|Failed to fetch|NetworkError/i.test(r.error.message||''))return {error:r.error}}}
-  if(!q)a.splice(i,1);else{a[i].qty=q;if(reconf){a[i].selections=sel||null;a[i].note=note||'';if(meta){a[i].summary=meta.summary||'';a[i].unit=meta.unit!=null?Number(meta.unit):null}a[i].ok=true;a[i].problem=''}}
+  if(!q)a.splice(i,1);else{a[i].qty=q;if(reconf){a[i].selections=sel||null;a[i].note=note||'';if(meta){a[i].summary=meta.summary||'';a[i].unit=meta.unit!=null?Number(meta.unit):null;a[i].regular=meta.regular!=null?Number(meta.regular):null}a[i].ok=true;a[i].problem=''}}
   this._setLines(a);if(this._owner()){this._linesDirty(true);this.schedule()}return {data:this.lines()}},
  async removeLines(lids){
   lids=(lids||[]).filter(Boolean);if(!lids.length)return this.lines();
@@ -395,8 +395,14 @@ async function authNav(){
 const PCOLS='id,vendor_id,name,description,price_xcd,category,image_url,active,featured,created_at,updated_at,stock_qty,low_stock_threshold,sku',PCOLS_BASE='id,vendor_id,name,description,price_xcd,category,image_url,active,featured,created_at,updated_at,stock_qty,low_stock_threshold'; // never '*': products.cost_price is private (standard_analytics.sql)
 // Price breakdown of one order row (v1.5): [{k,v,kind}]. kind: 'neg' (discount), 'info' (tax already inside the total), 'total'.
 // Old orders (before tax_delivery.sql) have no tax_xcd: no tax line is shown for them.
+function xcdAmt(n){return 'EC$'+Number(n||0).toFixed(2)}
+function youSavedText(save,regular){if(!(Number(save)>0))return '';return 'You saved '+xcdAmt(save)+(Number(regular)>0?' (regular '+xcdAmt(regular)+')':'')}
+function lineRegular(l){const u=Number(l&&l.unit);return l&&l.regular!=null&&l.regular!==''?Number(l.regular):u}
+function cartMerchandise(lines){let sub=0,reg=0;(lines||[]).forEach(l=>{const q=Number(l.qty)||1,u=Number(l.unit)||0,r=lineRegular(l);if(Number.isFinite(u))sub+=u*q;if(Number.isFinite(r))reg+=r*q});return {subtotal:Math.round(sub*100)/100,regular:Math.round(reg*100)/100,savings:Math.round(Math.max(0,reg-sub)*100)/100}}
 function orderLines(o){
  const L=[{k:'Subtotal',v:Number(o.subtotal_xcd)||0}];
+ const save=Number(o.savings_xcd)||0,reg=Number(o.regular_subtotal_xcd)||0;
+ if(save>0)L.push({k:youSavedText(save,reg),v:save,kind:'save',regular:reg});
  if(Number(o.discount_xcd)>0)L.push({k:o.discount_source==='deal'?'Deal'+(o.discount_label?': '+o.discount_label:''):'Promo discount'+(o.discount_source==='code'&&o.discount_label?' ('+o.discount_label+')':''),v:-Number(o.discount_xcd),kind:'neg'});
  if(o.fulfilment==='delivery'||Number(o.delivery_fee_xcd)>0)L.push({k:'Delivery fee'+(o.delivery_area?' ('+o.delivery_area+')':''),v:Number(o.delivery_fee_xcd)||0});
  if(o.tax_xcd!=null&&Number(o.tax_rate_pct)>0)L.push({k:(o.tax_inclusive?'Includes VAT':'VAT')+' ('+Number(o.tax_rate_pct)+'%)',v:Number(o.tax_xcd)||0,kind:o.tax_inclusive?'info':''});
@@ -438,7 +444,7 @@ function orderLines(o){
 
 // v1.23: the chosen options and special instructions of one order line (order_items.options_summary / line_note), for receipts and vendor views
 function optLine(it){if(!it)return '';const s=it.options_summary||it.summary||'',n=it.line_note||it.note||'';return (s?'<span class="oi-opts">'+String(s).split(' · ').map(esc).join('<br>')+'</span>':'')+(n?'<span class="oi-note">Note: '+esc(n)+'</span>':'')}
-window.CC={cancelWhy,optLine,linesCount,cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
+window.CC={cancelWhy,optLine,linesCount,cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,youSavedText,cartMerchandise,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
  xcd:n=>'EC$'+Number(n).toFixed(2)};
 layout();
 })();

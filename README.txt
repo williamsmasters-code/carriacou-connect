@@ -1338,5 +1338,16 @@ v1.32 ORDER BOARD (Pizzeria plan, Phase 1)
       realtime, storefront_templates). Safe to re-run. Adds orders.cancel_reason / cancel_note, two board settings on vendor_template_settings,
       vendor_board, vendor_board_settings_save, vendor_order_accept, vendor_order_set_eta, vendor_order_decline (owner or team member with
       orders_update; settings: owner only). Without it the board says the database update is needed; the order cards keep working.
+  t180u: the Order Board (button, board.html and the accept / wait / decline RPCs) is only for a shop that has a live
+      Pizzeria or Restaurant storefront template (the main shop or any extra storefront). A mixed shop only shows those
+      storefronts' orders on the board. Other templates keep the Kitchen view and the usual order cards, including cancel.
+      Customer order pages still show a live ready time and a decline reason when those fields are set.
+  Customer-facing pizza/item-options builder: a sold-out option is labelled "Currently unavailable" (the vendor control is still Sold out).
+  Optional custom price on preset pizzas (products.preset_price_xcd). When set, the shop charges that price plus listed extras
+  for toppings added beyond the defaults; removing a default topping does not reduce it. Unset = the current build-your-own computation.
+  "You saved EC$X (regular EC$Y)" on the cart, checkout, customer order page and receipt/PDF whenever savings are greater than zero
+  (preset vs build-your-own, promo codes, combo deals, quantity price breaks, trade prices). Hidden when savings is 0. The server
+  stores regular_subtotal_xcd and savings_xcd at place_order (not client-trusted). Sitewide, because those discounts exist on every
+  template. SQL: supabase/storefront_preset_savings_v1_32.sql (run last, after order_board_v1_32.sql).
   Not in this release (Phase 2/3): dine-in, tables, QR menus, kiosk, walk-in channels, throttle changes.
-  Tests: test/pgboard.mjs (Postgres), test/board_flow.js + mock_board.js (browser, tablet and phone screenshots in screens/v1_32).
+  Tests: test/pgboard.mjs, test/pgpizzeria.mjs, test/board_flow.js + mock_board.js, test/pizzeria_flow.js (screenshots in screens/v1_32).

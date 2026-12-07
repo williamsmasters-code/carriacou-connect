@@ -19,7 +19,7 @@ async function shopInfo(sb,vendorId){
 async function addPreset(p,q){
  const sb=await C.client();let pr=null;try{const r=await sb.rpc('price_configured_item',{p_product:p.id,p_selections:null,p_note:null});pr=r.data}catch(e){}
  if(!pr||!pr.ok)return {error:{message:(pr&&pr.error)||'This item cannot be added right now.'}};
- return C.cart.addLine({product_id:p.id,qty:Math.max(1,Math.min(99,q||1)),selections:pr.input||null,summary:pr.summary,unit:pr.unit_price_xcd,name:pr.name||p.name})}
+ return C.cart.addLine({product_id:p.id,qty:Math.max(1,Math.min(99,q||1)),selections:pr.input||null,summary:pr.summary,unit:pr.unit_price_xcd,regular:pr.regular_unit_price_xcd,name:pr.name||p.name})}
 function groupRule(g){
  const parts=[];
  if(g.is_size||g.max_picks===1)parts.push(g.required||g.min_picks>0?'Choose 1':'Optional, choose 1');
@@ -55,7 +55,7 @@ async function open(o){
     <ul class="optlist">${g.options.map(x=>{const on=cur.find(c=>c.option_id===x.id),pr=optPrice(g,x);
      return `<li class="opti${on?' on':''}${x.sold_out?' out':''}"><label><input type="${one?'radio':'checkbox'}" name="g_${esc(g.id)}" value="${esc(x.id)}"${on?' checked':''}${x.sold_out?' disabled':''}>
       <span class="optn">${esc(x.name)}${x.tags&&x.tags.length&&C.restaurant?' <span class="rs-diet">'+C.restaurant.dietHtml(x.tags)+'</span>':''}${x.included&&g.free_rule==='included'?' <span class="optfree">Included</span>':''}${on&&freeMark[x.id]&&!(x.included&&g.free_rule==='included')?' <span class="optfree">Free</span>':''}</span>
-      <span class="optp">${x.sold_out?'Sold out':pr>0?'+'+xcd(pr):''}</span></label>
+      <span class="optp">${x.sold_out?'Currently unavailable':pr>0?'+'+xcd(pr):''}</span></label>
       ${g.allow_half&&on?`<div class="opthalf" role="group" aria-label="Where on the item: ${esc(x.name)}">${['left','whole','right'].map(pl=>`<button type="button" data-half="${esc(x.id)}" data-pl="${pl}" class="${on.placement===pl?'on':''}" aria-pressed="${on.placement===pl}">${PL[pl]}</button>`).join('')}</div>`:''}</li>`}).join('')}</ul></fieldset>`};
   const err=last&&!last.ok?last.error:'';const ae=document.activeElement,fNote=ae&&ae.id==='opt-note',fid=ae&&ae.closest&&ae.closest('#opt-dlg')&&ae.matches('input')?ae.value+'|'+ae.name:null;
   d.querySelector('.optin').innerHTML=`<div class="opthead"><h2 id="opt-h">${esc(P.name)}</h2><button type="button" class="optx" data-x aria-label="Close">✕</button></div>
@@ -86,8 +86,8 @@ async function open(o){
   const qi=d.querySelector('#opt-q');if(qi)qi.onchange=()=>{qty=Math.max(1,Math.min(99,parseInt(qi.value)||1));draw()};
   const nt=d.querySelector('#opt-note');if(nt){nt.oninput=()=>{note=nt.value.slice(0,200);d.querySelector('#opt-nc').textContent=note.length;reprice()};}
   const go=d.querySelector('#opt-go');if(go)go.onclick=async()=>{go.disabled=true;
-   const s=locked?(last.input||null):sel(),meta={summary:last.summary,unit:last.unit_price_xcd};
-   const res=edit?await C.cart.updateLine(o.line.lid,qty,s,note.trim(),meta):await C.cart.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,name:P.name});
+   const s=locked?(last.input||null):sel(),meta={summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd};
+   const res=edit?await C.cart.updateLine(o.line.lid,qty,s,note.trim(),meta):await C.cart.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd,name:P.name});
    if(res&&res.error){const m=d.querySelector('.opt-msg');m.textContent=String(res.error.message||'Could not add this item.');m.hidden=false;go.disabled=false;return}
    close();if(o.onDone)o.onDone({qty,summary:last.summary,edit})}};
  draw();price();

@@ -88,7 +88,7 @@ function render(el,ctx,info,opts){
  if(C.opts&&!opts.previewNote&&!blocked&&ctx.sb!==null){optDone=(async()=>{try{const sb=ctx.sb||await C.client();OPT=await C.opts.shopInfo(sb,ctx.shop.id);
   Object.entries(OPT).forEach(([id,o])=>el.querySelectorAll('[data-add="'+CSS.escape(id)+'"]').forEach(b=>{const pe=b.parentNode.querySelector('b');
    if(!o.orderable){b.disabled=true;b.textContent='Unavailable';b.title='This item cannot be ordered right now';return}
-   b.textContent=o.preset_mode==='locked'?'Add set':'Choose';b.classList.add('sf-choose');const pr=ctx.products.find(q=>q.id===id);if(pe&&o.preset_mode!=='locked')pe.textContent='from '+H.xcd(o.start_price_xcd!=null?o.start_price_xcd:(pr?pr.price:0));else if(pe&&o.start_price_xcd!=null)pe.textContent=H.xcd(o.start_price_xcd)}));
+   b.textContent=o.preset_mode==='locked'?'Add set':'Choose';b.classList.add('sf-choose');const pr=ctx.products.find(q=>q.id===id);if(pe&&o.preset_mode!=='locked')pe.textContent='from '+H.xcd(o.start_price_xcd!=null?o.start_price_xcd:(pr?pr.price:0));else if(pe&&o.start_price_xcd!=null)pe.textContent=H.xcd(o.start_price_xcd);if(pe&&Number(o.save_xcd)>0){let s=b.parentNode.querySelector('.psave');if(!s){s=document.createElement('small');s.className='psave';pe.insertAdjacentElement('afterend',s)}s.textContent='Save '+H.xcd(o.save_xcd)+' vs custom'}}));
   if(C.pizza&&key==='pizzeria')byoCard(el,ctx,OPT,onAdd)}catch(e){}
   try{const sb=ctx.sb||await C.client();const r=await sb.rpc('shop_promos',{p_vendor:ctx.shop.id});if(!r.error&&r.data){SOLD=new Set(r.data.sold_out||[]);promos(el,ctx,r.data,OPT,onAdd,SOLD)}}catch(e){}})()}
  // v1.27 Restaurant: menus by time of day, dietary marks and filter, catering (restaurant.js)

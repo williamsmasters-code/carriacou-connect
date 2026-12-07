@@ -136,7 +136,7 @@ if(p.hasOptions&&DATA.live&&window.CC.opts){const b=$('#add'),ql=$('#qty').close
  b.textContent='Choose options';if(ql)ql.hidden=true;
  window.CC.opts.shopInfo(await window.CC.client(),p.vendorId).then(m=>{const x=m[p.id];if(!x)return;
   if(!x.orderable){b.disabled=true;b.textContent='Not available right now';$('#msg').textContent='This item cannot be ordered right now.';return}
-  {const pe=document.querySelector('#p .price');if(pe)pe.textContent=(x.preset_mode==='locked'?'':'from ')+xcd(x.start_price_xcd!=null?x.start_price_xcd:p.price)+' XCD'}
+  {const pe=document.querySelector('#p .price');if(pe){pe.textContent=(x.preset_mode==='locked'?'':'from ')+xcd(x.start_price_xcd!=null?x.start_price_xcd:p.price)+' XCD';if(Number(x.save_xcd)>0){let b=document.querySelector('#p .psave');if(!b){b=document.createElement('p');b.className='psave';pe.insertAdjacentElement('afterend',b)}b.textContent='Save '+xcd(x.save_xcd)+' vs custom'}}}
   if(x.preset_mode==='locked'){b.textContent='Add set item';if(ql)ql.hidden=false}});
  b.onclick=async()=>{const m=await window.CC.opts.shopInfo(await window.CC.client(),p.vendorId),x=m[p.id]||{};
   if(x.preset_mode==='locked'&&!x.line_note_enabled){const q=Math.max(1,Math.min(99,parseInt($('#qty').value)||1));b.disabled=true;const r=await window.CC.opts.addPreset(p,q);b.disabled=false;$('#msg').innerHTML=r.error?esc(r.error.message):'Added to cart. <a href="cart.html">View cart</a>';return}
@@ -160,7 +160,7 @@ const row=p=>{if(p&&p.line)return lrow(p);const q=c[p.id],t=p.price*q;sum+=t;cou
 const body=vids.map((vid,k)=>{const v=vendor(vid);let vs=0;const items=groups[vid].map(p=>{const before=sum;const h=row(p);vs+=sum-before;return h}).join('');
  return `<section class="cgroup" data-vid="${esc(vid)}" style="--vc:${VC[k%VC.length]}"><div class="cg-head"><span class="cg-dot" aria-hidden="true">${esc((v.name||'?').slice(0,1))}</span><div><a href="vendor.html?id=${esc(vid)}">${esc(v.name)}</a><small>${groups[vid].length} item${groups[vid].length===1?'':'s'} · separate order</small></div><b>${xcd(vs)}</b></div><ul class="cilist">${items}</ul></section>`}).join('');
 R.innerHTML=`<div class="cartlay"><div class="cartitems">${vids.length>1?`<p class="cg-info">Items from <b>${vids.length} businesses</b>: checkout places one order with each.</p>`:''}${body}</div>
-<aside class="cartsum" aria-label="Order summary"><span class="kicker">Order summary</span><div class="cs-row"><span>Items</span><b>${count}</b></div><div class="cs-row"><span>Businesses</span><b>${vids.length}</b></div><div class="cs-row cs-sub"><span>Subtotal</span><b>${xcd(sum)} <small>XCD</small></b></div><div id="csdeal"></div>
+<aside class="cartsum" aria-label="Order summary"><span class="kicker">Order summary</span><div class="cs-row"><span>Items</span><b>${count}</b></div><div class="cs-row"><span>Businesses</span><b>${vids.length}</b></div><div class="cs-row cs-sub"><span>Subtotal</span><b>${xcd(sum)} <small>XCD</small></b></div><div id="csdeal"></div><div id="cssave"></div>
 <p class="cs-note">🛍️ Pickup only for now: <b>Delivery coming soon</b>. VAT (if the business charges it) is worked out at checkout.</p><p class="cs-note cs-test">💳 Pay the shop on pickup. Paying online by credit/debit card is coming soon.</p><p class="cs-note">⭐ Earn <b>${Math.floor(sum)} CC Points</b> when the shop marks your order collected (1 point per EC$1).</p>
 <button class="btn cs-go" id="co">Checkout →</button><a class="cs-more" href="browse.html">← Continue shopping in the Marketplace</a><div id="conote"></div></aside></div>`;
 const set=(id,q)=>{const c=getCart();c[id]=Math.max(1,Math.min(99,q));saveCart(c);draw();const f=document.querySelector(`input[data-id="${id}"]`);if(f)f.focus()};
@@ -175,7 +175,9 @@ R.querySelectorAll('[data-linc]').forEach(b=>b.onclick=()=>lq(b.dataset.linc,lcu
 R.querySelectorAll('[data-ldec]').forEach(b=>b.onclick=()=>lq(b.dataset.ldec,lcur(b.dataset.ldec)-1));
 R.querySelectorAll('[data-lrm]').forEach(b=>b.onclick=async()=>{await C().removeLines([b.dataset.lrm]);draw()});
 R.querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>{const l=C().lines().find(x=>x.lid===b.dataset.ledit);if(l)window.CC.opts.open({productId:l.product_id,line:l,onDone:draw})});
-dealPreview(ids,c,lns);
+const cartPlain=()=>{let n=0;ids.forEach(i=>{const p=DATA.products.find(x=>x.id===i);if(p)n+=Number(p.price)*(Number(c[i])||0)});return Math.round(n*100)/100};
+const paintCartSave=(lines,deal)=>{const mer=window.CC.cartMerchandise?window.CC.cartMerchandise(lines):{regular:0,subtotal:0};const plain=cartPlain();const regular=Math.round((mer.regular+plain)*100)/100;const charged=Math.round((mer.subtotal+plain)*100)/100;const save=Math.round((regular-charged+Number(deal||0))*100)/100;const sbx=$('#cssave');if(sbx)sbx.innerHTML=save>0&&window.CC.youSavedText?`<div class="cs-row cs-save"><span>${window.CC.youSavedText(save,regular)}</span></div>`:''};
+ paintCartSave(lns,0);dealPreview(ids,c,lns);
 $('#co').onclick=()=>{if(DATA.live){location.href='checkout.html'}else $('#conote').innerHTML='<div class="notice"><strong>Ordering needs accounts, which are not switched on in this preview.</strong><br>In live mode you sign in, place your order for pickup and pay the shop when you collect it. Paying online by card and delivery are coming soon.</div>'}};
 // v1.24 deals (Pizzeria Phase 3): ask the server which shop deals this cart gets (display only: checkout works it out again)
 let dseq=0;const dealPreview=async(ids,c,lns)=>{if(!DATA.live||!window.CC.configured||!(ids.length+lns.length))return;const my=++dseq;
@@ -183,7 +185,8 @@ let dseq=0;const dealPreview=async(ids,c,lns)=>{if(!DATA.live||!window.CC.config
  if(my!==dseq||!r||r.error||!Array.isArray(r.data)||!r.data.length)return;const R=$('#cart');let tot=0;
  r.data.forEach(d=>{const g=R.querySelector(`.cgroup[data-vid="${window.CSS&&CSS.escape?CSS.escape(d.vendor_id):d.vendor_id}"]`);if(!g)return;tot+=Number(d.amount)||0;
   g.insertAdjacentHTML('beforeend',`<div class="cg-deal" role="status"><span>🏷️ Deal: ${esc(d.label||'Shop deal')}</span><b>- ${xcd(d.amount)}</b></div>`)});
- const box=$('#csdeal');if(box&&tot>0)box.innerHTML=`<div class="cs-row cs-deal"><span>Deals</span><b>- ${xcd(tot)}</b></div><p class="cs-note">Deals are applied at checkout. Deals and promo codes don't add up: checkout keeps whichever saves you more.</p>`};
+ const box=$('#csdeal');if(box&&tot>0)box.innerHTML=`<div class="cs-row cs-deal"><span>Deals</span><b>- ${xcd(tot)}</b></div><p class="cs-note">Deals are applied at checkout. Deals and promo codes don't add up: checkout keeps whichever saves you more.</p>`;
+ let plain=0;(ids||[]).forEach(i=>{const p=DATA.products.find(x=>x.id===i);if(p)plain+=Number(p.price)*(Number(c[i])||0)});const mer=window.CC.cartMerchandise?window.CC.cartMerchandise(lns):{regular:0,subtotal:0};const regular=Math.round((mer.regular+plain)*100)/100;const charged=Math.round((mer.subtotal+plain)*100)/100;const save=Math.round((regular-charged+tot)*100)/100;const sbx=$('#cssave');if(sbx)sbx.innerHTML=save>0&&window.CC.youSavedText?`<div class="cs-row cs-save"><span>${window.CC.youSavedText(save,regular)}</span></div>`:'';};
 draw();addEventListener('storage',e=>{if(e.key===KEY||e.key==='cconnect_cart_lines_v1')draw()})},
 async checkout(){
 const root=$('#co');
@@ -203,7 +206,7 @@ const lname=l=>`${l.q} × ${esc(l.p.name)}${l.l?window.CC.optLine({summary:l.l.s
 const byV={};lines.forEach(l=>{(byV[l.p.vendorId]=byV[l.p.vendorId]||[]).push(l)});
 let total=0;
 const summary=Object.entries(byV).map(([vid,ls])=>{const sub=ls.reduce((a,l)=>a+amt(l),0);total+=sub;
-return `<div class="osum"><h3>${esc(vendor(vid).name)}</h3>${ls.map(l=>`<div class="oline"><span>${lname(l)}</span><span>${l.l&&l.l.unit==null?'–':xcd(amt(l))}</span></div>`).join('')}<div class="oline sub"><span>Subtotal</span><span>${xcd(sub)}</span></div></div>`}).join('');
+return `<div class="osum"><h3>${esc(vendor(vid).name)}</h3>${ls.map(l=>`<div class="oline"><span>${lname(l)}</span><span>${l.l&&l.l.unit==null?'–':xcd(amt(l))}</span></div>`).join('')}<div class="oline sub"><span>Subtotal</span><span>${xcd(sub)}</span></div>${(()=>{const mer=window.CC.cartMerchandise?window.CC.cartMerchandise(ls.map(l=>l.l||l)):{regular:sub,savings:0};return mer.savings>0&&window.CC.youSavedText?`<div class="oline save"><span>${window.CC.youSavedText(mer.savings,mer.regular)}</span><span></span></div>`:''})()}</div>`}).join('');
 const nv=Object.keys(byV).length;
 let totalCents=Math.round(total*100),camp=null;
 // v1.20: customers pay shops only on pickup or online by card. The customer wallet is retired (wal stays null) and delivery is paused unless FL.delivery_enabled.
@@ -268,6 +271,7 @@ let lastQ=null;const renderSummary=q=>{lastQ=q;totalCents=Math.round(Number(q.gr
   return `<div class="osum"><h3>${esc(x.vendor_name)} <span class="ft">· ${x.fulfilment==='delivery'?'delivery':'pickup'}</span></h3>${sl?sl.map(y=>`<div class="oline${y.ok===false?' bad':''}"><span>${Number(y.qty)} × ${esc(y.name)}${window.CC.optLine({summary:y.configured?y.summary:'',note:y.note})}${y.ok===false?`<span class="qerr">${esc(y.error||'Check this item')}</span>`:''}</span><span>${y.ok===false?'–':xcd(y.line_total_xcd)}</span></div>`).join(''):ls.map(l=>`<div class="oline"><span>${lname(l)}</span><span>${xcd(amt(l))}</span></div>`).join('')}
   <div class="oline sub"><span>Subtotal</span><span>${xcd(x.subtotal_xcd)}</span></div>
   ${Number(x.discount_xcd)>0?`<div class="oline disc"><span>${x.discount_source==='deal'?'Deal: '+esc(x.discount_label||''):'Promo '+esc(x.discount_label||camp&&camp.code||'')}</span><span>- ${xcd(x.discount_xcd)}</span></div>`:''}
+  ${Number(x.savings_xcd)>0&&window.CC.youSavedText?`<div class="oline save"><span>${window.CC.youSavedText(x.savings_xcd,x.regular_subtotal_xcd)}</span><span></span></div>`:''}
   ${x.discount_note?`<p class="dnote" role="status">${esc(x.discount_note)} Deals and codes do not add up: you get the better one.</p>`:''}
   ${x.fulfilment==='delivery'?`<div class="oline"><span>Delivery fee${x.delivery_area?' ('+esc(x.delivery_area)+')':''}</span><span>${Number(x.delivery_fee_xcd)?xcd(x.delivery_fee_xcd):'Free'}</span></div>`:''}
   ${Number(x.tax_rate_pct)>0?`<div class="oline${x.tax_inclusive?' info':''}"><span>${x.tax_inclusive?'Includes VAT':'VAT'} (${Number(x.tax_rate_pct)}%)</span><span>${xcd(x.tax_xcd)}</span></div>`:''}

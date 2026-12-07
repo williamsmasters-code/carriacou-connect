@@ -29,7 +29,11 @@ async function loadOrders(){
  if(a.error)throw a.error;
  const b=await S.sb.from('orders').select('*,order_items(*)').eq('vendor_id',S.vid).in('status',['completed','cancelled']).order('status_updated_at',{ascending:false}).limit(30);
  const cut=Date.now()-12*36e5;
- const before=S.seen;S.orders=a.data||[];S.done=((b&&b.data)||[]).filter(o=>new Date(o.status_updated_at||o.created_at).getTime()>cut);
+ const onBoard=o=>{const ids=(S.info&&S.info.board_storefronts)||[];
+  if(!S.info||(S.info.board_storefronts==null&&S.info.include_unassigned==null))return true; // older SQL: show all
+  if(o.storefront_id)return ids.some(s=>s.id===o.storefront_id);
+  return !!S.info.include_unassigned};
+ const before=S.seen;S.orders=(a.data||[]).filter(onBoard);S.done=((b&&b.data)||[]).filter(o=>new Date(o.status_updated_at||o.created_at).getTime()>cut).filter(onBoard);
  const fresh=S.orders.filter(o=>o.status==='placed'&&before&&!before.has(o.id));
  S.seen=new Set([...(before||[]),...S.orders.map(o=>o.id)]);
  if(fresh.length)announce(fresh);
@@ -219,7 +223,10 @@ async function start(){const m=main();m.classList.add('bd-main');document.body.c
  const pick=S.access.find(a=>a.vendor_id===want)||(want?null:S.access[0]);
  if(!pick){m.innerHTML='<h1>Order board</h1><div class="notice">You do not have order access for this business. <a href="dashboard-vendor.html">Back to your dashboard</a></div>';return}
  S.vid=pick.vendor_id;
- try{await loadInfo()}catch(e){m.innerHTML=`<h1>Order board</h1><div class="notice err">${missing(e.message)?'The Order Board needs the v1.32 database update (supabase/order_board_v1_32.sql). Until then use the order cards in your dashboard.':esc(e.message||'Could not open the board')}</div><p><a class="btn" href="dashboard-vendor.html#orders">Back to orders</a></p>`;return}
+ try{await loadInfo()}catch(e){const food=/Pizzeria and Restaurant/i.test(e.message||'');
+  const back='dashboard-vendor.html'+(S.vid?'?v='+encodeURIComponent(S.vid):'')+'#orders';
+  m.innerHTML=food?`<h1>Order board</h1><div class="notice">The Order Board is for Pizzeria and Restaurant shops. This shop uses a different storefront template, so its orders stay on the Orders tab.</div><p><a class="btn" href="${back}">Back to orders</a></p>`
+   :`<h1>Order board</h1><div class="notice err">${missing(e.message)?'The Order Board needs the v1.32 database update (supabase/order_board_v1_32.sql). Until then use the order cards in your dashboard.':esc(e.message||'Could not open the board')}</div><p><a class="btn" href="${back}">Back to orders</a></p>`;return}
  S.q=LS.get(qkey(),[]).filter(a=>a&&a.oid&&a.kind);
  wire();await refresh();pump();
  if(C.live)C.live.on(n=>{if(!n)return;if(n.kind==='poll_tick'||n.vendor_id===S.vid||n.ref_type==='order')soon()});
