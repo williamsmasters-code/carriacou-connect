@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.34 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
+CARRIACOU CONNECT MARKETPLACE v1.34.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1417,3 +1417,13 @@ v1.34 CUSTOMER LANGUAGES (local; not pushed or applied live until Daniel says so
   Tests: test/i18n_check.mjs (every key in all languages, placeholders kept), test/i18n_flow.js + mock_i18n.js
   (picker, suggestion, cart / checkout in Spanish, translated product name and English fallback; screenshots in screens/v1_34),
   test/pgi18n.mjs (table, RLS and RPCs on scratch Postgres).
+
+v1.34.1 OPTION PRICE TABLE HEADER FIX (local; not pushed until Daniel says so)
+  Vendor Studio > Storefront tab > Item options > Edit group: the option price table (table.ops-opts) header row was dark grey
+  text (#4a6670, from .ops-opts th) on the dark teal band (th { background: var(--deep) }), contrast 1.97:1, unreadable.
+  The table also used the global display:block table rule, so its rows and header band only spanned the content width; the
+  cream table background showed to the right, including beside the delete (x) column.
+  Fix: header text white (#fff, 12.08:1). The table is wrapped in <div class="tablewrap"> and set to display:table with
+  min-width 100%, so the header band and cream body span the full width, including the delete column; on phones the wrapper
+  scrolls sideways as before. The Tables setup list (table.tb-set) had the same short band and is fixed the same way.
+  Service worker VERSION v1.34.1. Banner/footer version labels v1.34.1. Dictionary _v / DICT_V 1.34.1 (banner strings only).

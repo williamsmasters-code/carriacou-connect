@@ -1,5 +1,5 @@
 {
-"_v": "1.34.0",
+"_v": "1.34.1",
 "lang.choose": "Choose language",
 "lang.suggest": "View this site in {lang}?",
 "lang.suggest_yes": "Yes",
@@ -46,8 +46,8 @@
 "foot.sell": "Sell on Carriacou Connect",
 "foot.terms": "Vendor terms (draft)",
 "foot.tag": "Sea, reef, spice and sail: made on Carriacou.",
-"banner.mock": "Preview v1.34 – products labeled SAMPLE are fictional. Pay on pickup, or by card in TEST MODE (no real money). Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.",
-"banner.live": "Preview v1.34 – products labeled SAMPLE are fictional. Pay on pickup only for now (card payments coming soon). Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.",
+"banner.mock": "Preview v1.34.1 – products labeled SAMPLE are fictional. Pay on pickup, or by card in TEST MODE (no real money). Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.",
+"banner.live": "Preview v1.34.1 – products labeled SAMPLE are fictional. Pay on pickup only for now (card payments coming soon). Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.",
 "cat.food": "Food & Spices",
 "cat.crafts": "Crafts & Art",
 "cat.fashion": "Fashion & Textiles",

@@ -1432,3 +1432,10 @@ html.i18n-wait body{visibility:hidden}
 /* longer menu words (Warenkorb, Marktplatz…): the Menu button shows only its icon on small phones; its name stays for screen readers */
 @media (max-width:420px){html:not([lang=en]) .navbtn .nb-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html:not([lang=en]) .navbtn{padding:.45rem .65rem}html:not([lang=en]) .mktbtn{padding:.4rem .7rem!important;font-size:.88rem}html:not([lang=en]) .cartlink{font-size:.88rem}html:not([lang=en]) header nav{gap:.3rem .55rem}}
 @media (max-width:380px){html:not([lang=en]) .cartlink{font-size:.84rem}html:not([lang=en]) header nav{gap:.25rem .4rem}}
+
+/* v1.34.1 Studio option price table: header text was dark grey (#4a6670) on the dark teal header band (1.97:1); the table is
+   display:block (global table rule), so its rows and header band only spanned the content width. Now wrapped in .tablewrap,
+   display:table, width at least 100% (same for the Tables setup list). */
+.tablewrap>table.ops-opts{display:table;width:max-content;min-width:100%}
+.tablewrap>table.tb-set{display:table;width:100%}
+.ops-opts th{color:#fff}
