@@ -47,12 +47,12 @@ const PH={n:NUM,m:NUM,total:NUM,w:NUM,h:NUM,x:NUM,amount:MONEY,was:MONEY,when:DT
 function build(){S.map=new Map();S.tpl=[];
  for(const [k,v] of Object.entries(S.en)){if(k[0]==='_'||typeof v!=='string')continue;const e=norm(v);if(!e)continue;
   if(/\{\w+\}/.test(e)){const names=[];const lit=e.replace(/\{\w+\}/g,'').trim();if(!/[A-Za-z]{2}/.test(lit))continue;
-   const re=new RegExp('^'+e.split(/(\{\w+\})/).map(p=>{const m=p.match(/^\{(\w+)\}$/);if(m){names.push(m[1]);return PH[m[1]]||'(.+?)'}return p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('')+'$');
+   const re=new RegExp('^'+e.split(/(\{\w+\})/).map(p=>{const m=p.match(/^\{(\w+)\}$/);if(m){names.push(m[1]);return PH[m[1]]||'(.*?)'}return p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('')+'$');
    S.tpl.push({k,re,names,len:lit.length})}
   else if(!S.map.has(e))S.map.set(e,k)}
  S.tpl.sort((a,b)=>b.len-a.len)}
 function trCore(s){const k=S.map.get(s);if(k!==undefined){const v=S.dict[k];return v==null?null:v}
- for(const p of S.tpl){const m=s.match(p.re);if(m){const v=S.dict[p.k];if(v==null)return null;const vars={};p.names.forEach((n,i)=>{const x=m[i+1];vars[n]=trCore(x)??x});return fill(v,vars)}}
+ for(const p of S.tpl){const m=s.match(p.re);if(m){const v=S.dict[p.k];if(v==null)return null;const vars={};p.names.forEach((n,i)=>{const x=m[i+1],nx=norm(x),y=nx&&/[A-Za-z]/.test(nx)?trCore(nx):null;vars[n]=y!=null?x.match(/^\s*/)[0]+y+x.match(/\s*$/)[0]:x});return fill(v,vars)}}
  // 'A · B · C': translate each part on its own (e.g. 'Size: Large · Toppings: Ham')
  if(s.includes(' · ')){const parts=s.split(' · ');if(parts.length>1){let hit=false;const o=parts.map(x=>{const y=x.trim()?trCore(x.trim()):null;if(y!=null){hit=true;return y}return x});if(hit)return o.join(' · ')}}
  return null}
