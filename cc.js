@@ -41,8 +41,8 @@ async function getUser(){const sb=await client();if(!sb)return null;try{const {d
 const SLABEL={placed:'Placed',confirmed:'Confirmed',ready:'Ready',out_for_delivery:'Out for delivery',completed:'Completed',cancelled:'Cancelled'};
 const stPill=s=>'<span class="st st-'+esc(s)+'">'+esc(SLABEL[s]||s)+'</span>';
 const fdate=d=>{try{return new Date(d).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}catch(e){return String(d)}};
-const fnice=(o)=>o.fulfilment==='delivery'?'Delivery':'Pickup';
-const payText=o=>o.payment_method==='pay_card_online'?'Paid online by card':o.payment_method==='pay_with_wallet'?'Wallet (retired, old test order)':o.payment_method==='pay_on_delivery'?'Pay on delivery (old order)':'Pay on pickup';
+const fnice=(o)=>o.fulfilment==='delivery'?'Delivery':o.fulfilment==='dine_in'?'Dine-in'+(o.table_name?' · '+o.table_name:''):'Pickup';
+const payText=o=>o.fulfilment==='dine_in'?'Table tab (paid at the counter)':o.payment_method==='pay_card_online'?'Paid online by card':o.payment_method==='pay_with_wallet'?'Wallet (retired, old test order)':o.payment_method==='pay_on_delivery'?'Pay on delivery (old order)':'Pay on pickup';
 // ---- Connect Pay (v0.6, TEST MODE: play money only) ----
 const TESTBANNER='<div class="testbanner" role="note"><b>TEST MODE</b> - play money, not real funds</div>';
 const cents=n=>{n=Number(n)||0;const neg=n<0;n=Math.abs(Math.round(n));return (neg?'-':'')+'EC$'+Math.floor(n/100).toLocaleString('en-US')+'.'+String(n%100).padStart(2,'0')};
@@ -322,7 +322,7 @@ function layout(){
  document.querySelectorAll('[data-cc-cardnote]').forEach(e=>e.textContent=cardNote());
  const live=configured;
  const out=live?authLinks():'<a href="login.html">Sign in</a>';
- const msg=live?('Preview v1.32 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
+ const msg=live?('Preview v1.33 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
  if(!document.querySelector('link[data-cc-fonts]')){const l=document.createElement('link');l.rel='stylesheet';l.dataset.ccFonts='1';l.href='https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap';document.head.appendChild(l)}
  const m=document.querySelector('main');if(m)m.id='main';
  const home=document.body.dataset.page==='home';

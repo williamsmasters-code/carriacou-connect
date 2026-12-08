@@ -97,7 +97,7 @@ async function buildOrder(o,ex){
  h1=P.kv('Status',CC.SLABEL[o.status]||o.status,M,colW);
  h2=P.kv('Vendor',(ex.vendorName||'Vendor')+(ex.vendorNumber?'\n'+ex.vendorNumber:''),M+CW/2+8,colW);P.S.y=y1+Math.max(h1,h2)+8;
  const y2=P.S.y;
- const ful=o.fulfilment==='delivery'?'Delivery':'Pickup';
+ const ful=o.fulfilment==='delivery'?'Delivery':o.fulfilment==='dine_in'?'Dine-in'+(o.table_name?', '+o.table_name:''):'Pickup';
  h1=P.kv(role==='vendor'?'Customer':'Contact',[o.contact_name||'(no name)',o.contact_phone||''].filter(Boolean).join('\n'),M,colW);
  h2=P.kv('Fulfilment',ful,M+CW/2+8,colW);P.S.y=y2+Math.max(h1,h2)+8;
  const y3=P.S.y;
@@ -137,6 +137,46 @@ async function buildOrder(o,ex){
   P.need(30);P.font(8,'bold',P.NAVY);d.text(clean(who)+'  -  '+dt(n.created_at),M,P.S.y+8);P.S.y+=12;P.para(n.body,M+8,CW-8,10);P.S.y+=4});
  footers(P,ex.sample||test||(ex.card||[]).some(x=>x.test));
  return {doc:d,filename:fname(on)};
+}
+
+// ---- v1.33 dine-in tab receipt (one PDF for every round on a table tab; data from vendor_tab_get) ----
+const TABPAY={cash:'Cash',card:'Card at the counter',bank:'Bank transfer',other:'Other',mixed:'Cash and card',none:'Nothing to pay'};
+async function buildTab(T,ex){
+ const JsPDF=await lib();const tn=clean(T.tab_number||'Tab');
+ const P=Doc(JsPDF,'Tab '+tn);const {d,M,CW}=P;
+ header(P,'Dine-in receipt','Tab '+tn);
+ const colW=CW/2-8;let y=P.S.y;
+ let h1=P.kv('Shop',(T.vendor_name||'Shop')+(T.vendor_number?'\n'+T.vendor_number:'')+(T.vendor_location?'\n'+T.vendor_location:''),M,colW);
+ let h2=P.kv('Table',(T.table_name||'')+(T.party_name?'\n'+T.party_name:'')+(T.covers?'\n'+T.covers+' guest'+(T.covers===1?'':'s'):''),M+CW/2+8,colW);P.S.y=y+Math.max(h1,h2)+8;
+ y=P.S.y;
+ h1=P.kv('Opened',dt(T.opened_at)+(T.opened_by_name?' by '+T.opened_by_name:''),M,colW);
+ h2=P.kv(T.status==='closed'?'Closed':'Status',T.status==='closed'?dt(T.closed_at)+(T.closed_by_name?' by '+T.closed_by_name:''):'Open (not final)',M+CW/2+8,colW);P.S.y=y+Math.max(h1,h2)+6;
+ const rows=[];
+ (T.rounds||[]).filter(r=>r.status!=='cancelled').forEach(r=>{
+  rows.push({bold:true,cells:['Round '+r.round_no+' - '+(r.order_number||'')+' - '+dt(r.created_at),'','','']});
+  (r.items||[]).forEach(i=>rows.push({cells:[i.product_name+(i.options_summary?'\n'+String(i.options_summary).split(' · ').join('\n'):'')+(i.line_note?'\nNote: '+i.line_note:''),String(i.quantity),money(i.unit_price_xcd),money(i.line_total_xcd!=null?i.line_total_xcd:Number(i.unit_price_xcd)*Number(i.quantity))]}));
+  if(Number(r.discount_xcd)>0)rows.push({cells:['  '+(r.discount_label||'Discount'),'','','- '+money(r.discount_xcd)]})});
+ P.h2('Items');
+ const tr=rows.map(r=>{const a=r.cells.slice();if(r.bold)a.bold=true;return a});
+ if(!tr.length)tr.push(['(nothing ordered)','','','']);
+ table(P,[{t:'Item',w:.5},{t:'Qty',w:.1,align:'right'},{t:'Unit price',w:.2,align:'right'},{t:'Line total',w:.2,align:'right'}],tr);
+ const t=T.totals||{};P.need(110);P.S.y+=4;const tx=M+CW,lx=M+CW-190;
+ const tl=(a,b,bold)=>{P.font(bold?12:10,bold?'bold':'normal',bold?P.NAVY:P.INK);d.text(a,lx,P.S.y+11);d.text(b,tx,P.S.y+11,{align:'right'});P.S.y+=bold?20:15};
+ tl('Subtotal',money(t.subtotal_xcd));if(Number(t.discount_xcd)>0)tl('Discounts','- '+money(t.discount_xcd));
+ const r0=(T.rounds||[]).find(r=>r.status!=='cancelled'&&Number(r.tax_rate_pct)>0);
+ if(r0&&!r0.tax_inclusive&&Number(t.tax_xcd)>0)tl('VAT '+Number(r0.tax_rate_pct)+'%',money(t.tax_xcd));
+ d.setDrawColor(...P.NAVY);d.setLineWidth(1);d.line(lx,P.S.y+1,tx,P.S.y+1);P.S.y+=5;tl('Total (XCD)',money(t.total_xcd),true);
+ if(Number(t.savings_xcd)>0){P.font(9,'italic',[16,110,50]);d.text('You saved '+money(t.savings_xcd),tx,P.S.y+10,{align:'right'});P.S.y+=14}
+ tl('Paid',money(t.paid_xcd));tl('Balance due (XCD)',money(t.balance_xcd),true);
+ if(r0&&r0.tax_inclusive&&Number(t.tax_xcd)>0){P.font(9,'normal',P.GREY);d.text('Total includes VAT '+Number(r0.tax_rate_pct)+'%: '+money(t.tax_xcd),tx,P.S.y+9,{align:'right'});P.S.y+=14}
+ if(r0&&r0.vendor_vat_number){P.font(9,'normal',P.GREY);d.text('Vendor VAT number: '+clean(r0.vendor_vat_number),tx,P.S.y+9,{align:'right'});P.S.y+=14}
+ P.h2('Payments');
+ const pays=(T.payments||[]).filter(x=>!x.voided);
+ table(P,[{t:'When',w:.3},{t:'How',w:.3},{t:'Ticket',w:.2},{t:'Amount',w:.2,align:'right'}],pays.length?pays.map(x=>[dt(x.created_at),TABPAY[x.method]||x.method,x.order_number||'',money(x.amount_xcd)]):[['-','No payment recorded','','']]);
+ if(T.status==='closed'){P.para('Paid with: '+(TABPAY[T.close_method]||T.close_method||'-')+(T.close_note?' - '+T.close_note:''),M,CW,10)}
+ P.para('Payment is recorded by the shop (cash or card at the counter). Carriacou Connect did not take this payment.',M,CW,8.5,'italic',P.GREY);
+ footers(P,!!(ex&&ex.sample));
+ return {doc:d,filename:fname('Tab_'+tn+'_'+(T.table_name||''))};
 }
 
 // VAT cell for summary tables (v1.10.2): "6.52 incl. 15%" / "5.00 + 15%"; no snapshot or no VAT -> "-".
@@ -234,6 +274,8 @@ CC.orderPdf={
  summary:async(list,base,btn,msgEl)=>run(()=>buildSummary(list,base),btn,msgEl),
  tax:async(rep,base,btn,msgEl)=>run(()=>buildTax(rep,base),btn,msgEl),
  report:async(spec,base,btn,msgEl)=>run(()=>buildReport(spec,base||{}),btn,msgEl),
+ tab:async(tab,base,btn,msgEl)=>run(()=>buildTab(tab,base||{}),btn,msgEl),
+ _buildTab:buildTab,
  clean
 };
 })();

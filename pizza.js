@@ -95,7 +95,7 @@ async function build(o,P,sb){
    <div class="pz-body"><div class="pz-art" aria-hidden="false">${drawPizza(P,pick)}<ul class="pz-legend">${listHtml(P,pick)}</ul></div><div class="pz-main">${body}</div></div>
    <div class="pz-phone"><ul class="pz-list">${listHtml(P,pick)}</ul></div>
    <div class="optfoot pz-foot"><div class="optsum" aria-live="polite">${last&&last.ok?`<b>${xcd(Number(last.unit_price_xcd)*qty)}</b><small>${qty>1?qty+' × '+xcd(last.unit_price_xcd):'Price worked out by the shop\'s rules'}</small>`:err?`<span class="opterr">${esc(err)}</span>`:'<small>Working out the price…</small>'}</div>
-    <div class="pz-nav">${step>0?'<button type="button" class="btn ghost" data-prev>Back</button>':''}${S.review?`<button type="button" class="btn optgo" id="opt-go"${!P.orderable||!(last&&last.ok)?' disabled':''}>${edit?'Update pizza':'Add to cart'}${last&&last.ok?' · '+xcd(Number(last.unit_price_xcd)*qty):''}</button>`:`<button type="button" class="btn" data-next>${step===steps.length-2?'Review':'Next'}</button>`}</div></div>
+    <div class="pz-nav">${step>0?'<button type="button" class="btn ghost" data-prev>Back</button>':''}${S.review?`<button type="button" class="btn optgo" id="opt-go"${!P.orderable||!(last&&last.ok)?' disabled':''}>${edit?'Update pizza':o.addLabel?esc(o.addLabel):'Add to cart'}${last&&last.ok?' · '+xcd(Number(last.unit_price_xcd)*qty):''}</button>`:`<button type="button" class="btn" data-next>${step===steps.length-2?'Review':'Next'}</button>`}</div></div>
    <p class="opt-msg notice err" role="alert"${msg?'':' hidden'}>${esc(msg)}</p></div>`;
   msg='';wire();
   if(fNote){const n2=d.querySelector('#opt-note');if(n2){n2.focus();n2.setSelectionRange(n2.value.length,n2.value.length)}}};
@@ -117,7 +117,7 @@ async function build(o,P,sb){
   const qi=d.querySelector('#opt-q');if(qi)qi.onchange=()=>{qty=Math.max(1,Math.min(99,parseInt(qi.value)||1));draw()};
   const nt=d.querySelector('#opt-note');if(nt)nt.oninput=()=>{note=nt.value.slice(0,200);d.querySelector('#opt-nc').textContent=note.length;reprice()};
   const go=d.querySelector('#opt-go');if(go)go.onclick=async()=>{go.disabled=true;const s=sel(),meta={summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd};
-   const res=edit?await C.cart.updateLine(o.line.lid,qty,s,note.trim(),meta):await C.cart.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd,name:P.name});
+   const K=o.sink||C.cart;const res=edit?await K.updateLine(o.line.lid,qty,s,note.trim(),meta):await K.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd,name:P.name});
    if(res&&res.error){msg=String(res.error.message||'Could not add this pizza.');draw();return}
    close();if(o.onDone)o.onDone({qty,summary:last.summary,edit})}};
  draw();price();return d}

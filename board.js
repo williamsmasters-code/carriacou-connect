@@ -4,6 +4,8 @@
 // customer sees, Ready, Collected. Phones get one stacked list; wide screens can switch to columns. Sound and flash for new orders
 // (sound only after the first tap, with mute). Live updates through CC.live, plus polling and a retry queue on a poor connection.
 // Server side: supabase/order_board_v1_32.sql (vendor_board, vendor_order_accept, vendor_order_set_eta, vendor_order_decline).
+// v1.33 (Phase 2): an Orders | Tables switch (tabs.js draws the Tables view); dine-in tickets show their table and round, served
+// progress, and Ready -> "Served · clear". Server side for tables: supabase/tables_tabs_v1_33.sql.
 (function(){
 const C=window.CC;if(!C)return;
 const esc=C.esc,$=s=>document.querySelector(s),main=()=>document.querySelector('main');
@@ -17,13 +19,13 @@ const OPEN=['placed','confirmed','ready','out_for_delivery'];
 const missing=m=>/Could not find the function|schema cache|PGRST202|does not exist/i.test(m||'');
 const transient=e=>!navigator.onLine||/fetch|network|timeout|load failed|offline|503|502|504|ECONN/i.test((e&&(e.message||e))||'');
 const S={sb:null,user:null,vid:null,access:[],info:null,orders:[],done:[],sel:null,seen:null,flash:new Set(),
- view:LS.get('cc_board_view','split'),filter:'all',muted:LS.get('cc_board_mute',false),awake:LS.get('cc_board_awake',true),started:false,
+ view:LS.get('cc_board_view','split'),mode:LS.get('cc_board_mode','orders'),filter:'all',muted:LS.get('cc_board_mute',false),awake:LS.get('cc_board_awake',true),started:false,
  q:[],busy:false,conn:'ok',lastOk:0,loading:false,again:false,wake:null,ac:null,err:'',draft:{},phoneDetail:false,timer:null};
 const qkey=()=>'cc_board_q_'+S.vid;
 const narrow=()=>window.matchMedia('(max-width:759px)').matches;
 
 // ---------- data ----------
-async function loadInfo(){const r=await S.sb.rpc('vendor_board',{p_vendor:S.vid});if(r.error)throw r.error;S.info=r.data}
+async function loadInfo(){const r=await S.sb.rpc('vendor_board',{p_vendor:S.vid});if(r.error)throw r.error;S.info=r.data;if(C.tabs&&!C.tabs.ready())await C.tabs.init(S)}
 async function loadOrders(){
  const a=await S.sb.from('orders').select('*,order_items(*)').eq('vendor_id',S.vid).in('status',OPEN).order('created_at',{ascending:true});
  if(a.error)throw a.error;
@@ -40,7 +42,7 @@ async function loadOrders(){
  if(S.sel&&!S.orders.some(o=>o.id===S.sel)&&!S.done.some(o=>o.id===S.sel))S.sel=null;
  if(!S.sel&&!narrow()){const f=group(S.orders);S.sel=((f.newq[0]||f.prep[0]||f.ready[0])||{}).id||null}}
 async function refresh(why){if(S.loading){S.again=true;return}S.loading=true;
- try{if(why==='full'||!S.info)await loadInfo();await loadOrders();S.lastOk=Date.now();setConn(S.q.length?'queue':'ok');S.err=''}
+ try{if(why==='full'||!S.info)await loadInfo();await loadOrders();if(C.tabs&&C.tabs.ready())await C.tabs.load();S.lastOk=Date.now();setConn(S.q.length?'queue':'ok');S.err=''}
  catch(e){if(transient(e))setConn('offline');else S.err=(e&&e.message)||'Could not load orders'}
  finally{S.loading=false;paint();if(S.again){S.again=false;setTimeout(()=>refresh(),50)}}}
 let rT=null;const soon=why=>{clearTimeout(rT);rT=setTimeout(()=>refresh(why),250)};
@@ -87,7 +89,10 @@ const find=id=>S.orders.find(o=>o.id===id)||S.done.find(o=>o.id===id);
 // suggestion on the device, same formula as _board_suggest (the server value is the fallback before the first load)
 function suggest(){const s=(S.info&&S.info.suggest)||{base:20,per_ticket:3,cap:30};const n=S.orders.filter(o=>o.status==='confirmed').length;
  return Math.min(600,(s.base||20)+Math.min(s.cap==null?30:s.cap,(s.per_ticket==null?3:s.per_ticket)*n))}
-const chan=o=>o.fulfilment==='delivery'?'Delivery':'Pickup';
+const dine=o=>o.fulfilment==='dine_in';
+const chan=o=>dine(o)?(C.tabs?C.tabs.label(o):(o.table_name||'Dine-in')):o.fulfilment==='delivery'?'Delivery':'Pickup';
+const chCls=o=>dine(o)?'dine':o.fulfilment==='delivery'?'del':'pick';
+const served=o=>{const it=o.order_items||[];return {n:it.reduce((a,i)=>a+(i.quantity||1),0),d:it.reduce((a,i)=>a+(i.delivered_qty||0),0)}};
 const items=o=>(o.order_items||[]).reduce((n,i)=>n+(i.quantity||1),0);
 function etaText(o){if(!o.ready_estimate_at)return '';const m=mins(new Date(o.ready_estimate_at)-Date.now());
  return m>=1?'ready in '+m+' min':m>-1?'due now':Math.abs(m)+' min late'}
@@ -95,9 +100,10 @@ const late=o=>o.status==='confirmed'&&o.ready_estimate_at&&new Date(o.ready_esti
 
 // ---------- painting ----------
 function railItem(o){const p=pendingFor(o.id).length;const cls=['bd-ri','st-'+o.status];if(o.id===S.sel)cls.push('on');if(S.flash.has(o.id))cls.push('flash');if(late(o))cls.push('late');
- const sub=o.status==='placed'?(o.is_catering?'Catering · '+dt(o.scheduled_for):o.placed_while_closed?'Waiting for opening':ago(o.created_at)):o.status==='confirmed'?etaText(o):(o.status==='out_for_delivery'?'Out for delivery':'Ready · '+ago(o.status_updated_at||o.created_at));
+ const sv=dine(o)?served(o):null;
+ const sub=o.status==='placed'?(o.is_catering?'Catering · '+dt(o.scheduled_for):o.placed_while_closed?'Waiting for opening':ago(o.created_at)):o.status==='confirmed'?etaText(o):(o.status==='out_for_delivery'?'Out for delivery':'Ready · '+ago(o.status_updated_at||o.created_at)+(sv?' · '+(sv.d>=sv.n?'all served':sv.d+'/'+sv.n+' served'):''));
  return `<button type="button" class="${cls.join(' ')}" data-sel="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="bd-rn">${esc(o.order_number||'')}</span><span class="bd-rname">${esc(o.contact_name||'Customer')}</span>
-  <span class="bd-rmeta"><span class="bd-ch ch-${o.fulfilment==='delivery'?'del':'pick'}">${chan(o)}</span> ${items(o)} item${items(o)===1?'':'s'} · ${esc(sub)}</span>${p?'<span class="bd-pend">Sending…</span>':''}</button>`}
+  <span class="bd-rmeta"><span class="bd-ch ch-${chCls(o)}">${esc(chan(o))}${dine(o)&&o.round_no?' · R'+o.round_no:''}</span> ${items(o)} item${items(o)===1?'':'s'} · ${esc(sub)}</span>${p?'<span class="bd-pend">Sending…</span>':''}</button>`}
 function railGroup(key,title,list,empty){return `<section class="bd-rg" data-g="${key}"><h2>${title} <span class="bd-cnt">${list.length}</span></h2>${list.length?list.map(railItem).join(''):`<p class="bd-empty">${empty}</p>`}</section>`}
 function detail(o){if(!o)return `<div class="bd-none"><p>${S.orders.length?'Pick a ticket on the left.':'No open orders right now. New orders show up here by themselves.'}</p></div>`;
  const pend=pendingFor(o.id),can=S.info&&S.info.can_update,dis=pend.length||!can?' disabled':'';
@@ -110,17 +116,18 @@ function detail(o){if(!o)return `<div class="bd-none"><p>${S.orders.length?'Pick
  else if(o.status==='confirmed')act=`<div class="bd-eta${late(o)?' late':''}"><span>Ready around</span><b>${esc(tm(o.ready_estimate_at))} AST</b><small>${esc(etaText(o))}</small></div>
    <div class="bd-mins"><span class="muted">More time:</span><button type="button" class="btn ghost bd-sm" data-add="5"${dis}>+5 min</button><button type="button" class="btn ghost bd-sm" data-add="10"${dis}>+10 min</button><button type="button" class="btn ghost bd-sm" data-add="-5"${dis}>−5 min</button><button type="button" class="btn ghost bd-sm" id="bd-seteta"${dis}>Set…</button></div>
    <div class="bd-btns"><button type="button" class="btn alt bd-big" data-to="ready"${dis}>Ready</button><button type="button" class="btn ghost" id="bd-decline"${dis}>Cancel order…</button></div>`;
- else if(o.status==='ready')act=`<div class="bd-btns"><button type="button" class="btn bd-big" data-to="${o.fulfilment==='delivery'?'out_for_delivery':'completed'}"${dis}>${o.fulfilment==='delivery'?'Out for delivery':'Collected'}</button><button type="button" class="btn ghost" id="bd-decline"${dis}>Cancel order…</button></div>`;
+ else if(o.status==='ready')act=`<div class="bd-btns"><button type="button" class="btn bd-big" data-to="${o.fulfilment==='delivery'?'out_for_delivery':'completed'}"${dis}>${o.fulfilment==='delivery'?'Out for delivery':dine(o)?'Served · clear':'Collected'}</button><button type="button" class="btn ghost" id="bd-decline"${dis}>Cancel order…</button></div>`;
  else if(o.status==='out_for_delivery')act=`<div class="bd-btns"><button type="button" class="btn bd-big" data-to="completed"${dis}>Delivered</button></div>`;
  else if(o.status==='cancelled')act=`<p class="bd-reason"><b>Declined:</b> ${esc(reasonText(o.cancel_reason)||'no reason given')}${o.cancel_note?' · “'+esc(o.cancel_note)+'”':''}</p>`;
  const paid=C.payPill?C.payPill(o):'';
  return `<article class="bd-tk st-${o.status}"><div class="bd-th"><div><div class="bd-num">${esc(o.order_number||'')}</div><h2 class="bd-name">${esc(o.contact_name||'Customer')}</h2></div>
-  <div class="bd-tags"><span class="bd-ch ch-${o.fulfilment==='delivery'?'del':'pick'} big">${chan(o)}</span>${C.stPill?C.stPill(o.status):''}</div></div>
+  <div class="bd-tags"><span class="bd-ch ch-${chCls(o)} big">${esc(chan(o))}${dine(o)&&o.round_no?' · Round '+o.round_no:''}</span>${C.stPill?C.stPill(o.status):''}</div></div>
   <p class="bd-meta">Ordered ${esc(tm(o.created_at))} AST (${esc(ago(o.created_at))})${o.contact_phone?` · <a href="tel:${esc(o.contact_phone)}">${esc(o.contact_phone)}</a>`:''}${o.storefront_name?' · '+esc(o.storefront_name):''} · EC$${esc(Number(o.total_xcd||0).toFixed(2))} ${paid}</p>
   ${o.fulfilment==='delivery'&&o.delivery_address?`<p class="bd-meta">Deliver to: ${esc(o.delivery_address)}</p>`:''}
   ${o.is_catering?`<p class="kt-cat"><b>CATERING</b> for ${esc(dt(o.scheduled_for))}</p>`:''}
   ${o.placed_while_closed&&o.status==='placed'?'<p class="pill waitopen">Waiting for opening</p>':''}
   ${pend.length?`<p class="bd-sending">Sending: ${pend.map(a=>LABEL[a.kind]).join(', ')}${S.conn==='queue'?' (will retry when the connection is back)':''}…</p>`:''}
+  ${dine(o)?(()=>{const v=served(o);return `<p class="bd-meta bd-dine">Dine-in · ${v.d>=v.n?'everything served':v.d+' of '+v.n+' items served'}${o.tab_id&&C.tabs&&C.tabs.ready()?` · <button type="button" class="linkbtn" data-tb="gotab" data-tab="${esc(o.tab_id)}">Open the table tab</button>`:''}</p>`})():''}
   ${act}
   ${o.discount_source==='deal'&&o.discount_label?`<p class="kt-deal">Deal: ${esc(o.discount_label)}</p>`:''}
   <ul class="kt-items bd-items">${(o.order_items||[]).map(C.kitchen?C.kitchen.itemHtml:()=>'').join('')}</ul>
@@ -138,17 +145,21 @@ function paint(){const m=main();if(!m||!S.vid)return;
    <button type="button" class="btn ghost bd-sm bd-wide" id="bd-view">${S.view==='kanban'?'Split view':'Columns'}</button>
    <button type="button" class="btn ghost bd-sm" id="bd-print">Print</button>
    ${S.info&&S.info.can_settings?'<button type="button" class="btn ghost bd-sm" id="bd-set">Wait settings</button>':''}
+   ${C.tabs&&C.tabs.ready()&&C.tabs.canManage()?'<button type="button" class="btn ghost bd-sm" data-tb="setup">Tables setup</button>':''}
    <button type="button" class="btn ghost bd-sm" id="bd-full">Full screen</button>
    <a class="btn ghost bd-sm" href="dashboard-vendor.html${S.vid?'?v='+encodeURIComponent(S.vid):''}#orders">Orders</a></div></div>`;
  const warn=`${S.err?`<div class="notice err">${esc(S.err)}</div>`:''}${S.info&&!S.info.open_now?'<div class="notice">The shop is closed right now. New orders wait for opening.</div>':''}${S.info&&S.info.vendor_status&&S.info.vendor_status!=='approved'?`<div class="notice">This business is ${esc(S.info.vendor_status)}.</div>`:''}`;
+ const tabsOn=!!(C.tabs&&C.tabs.ready());if(!tabsOn&&S.mode==='tables')S.mode='orders';
+ const modes=tabsOn?`<div class="bd-modes" role="tablist" aria-label="Board view"><button type="button" role="tab" class="bd-mode${S.mode==='orders'?' on':''}" data-mode="orders" aria-selected="${S.mode==='orders'}">Orders <b>${S.orders.length}</b></button><button type="button" role="tab" class="bd-mode${S.mode==='tables'?' on':''}" data-mode="tables" aria-selected="${S.mode==='tables'}">Tables <b>${C.tabs.openCount()} open</b></button></div>`:'';
  const chips=`<div class="bd-chips" role="tablist">${[['all','All',S.orders.length],['placed','New',n],['confirmed','Preparing',g.prep.length],['ready','Ready',g.ready.length],['done','Done',S.done.length]].map(([k,t,c])=>`<button type="button" role="tab" class="bd-chip${S.filter===k?' on':''}" data-f="${k}" aria-selected="${S.filter===k}">${t} <b>${c}</b></button>`).join('')}</div>`;
  const showG=k=>S.filter==='all'||S.filter===k;
  const rail=`${chips}${showG('placed')?railGroup('placed','New',g.newq,'No new orders'):''}${showG('confirmed')?railGroup('confirmed','Preparing',g.prep,'Nothing being made'):''}${showG('ready')?railGroup('ready','Ready',g.ready,'Nothing waiting for pickup'):''}${S.filter==='done'?railGroup('done','Done (last 12 hours)',S.done,'Nothing finished yet today'):''}`;
  let body;
- if(S.view==='kanban'&&!narrow())body=`<div class="bd-kan">${[['New',g.newq],['Preparing',g.prep],['Ready',g.ready]].map(([t,l])=>`<section class="bd-col"><h2>${t} <span class="bd-cnt">${l.length}</span></h2>${l.map(kanCard).join('')||'<p class="bd-empty">None</p>'}</section>`).join('')}</div>`;
+ if(S.mode==='tables'&&tabsOn)body=C.tabs.html();
+ else if(S.view==='kanban'&&!narrow())body=`<div class="bd-kan">${[['New',g.newq],['Preparing',g.prep],['Ready',g.ready]].map(([t,l])=>`<section class="bd-col"><h2>${t} <span class="bd-cnt">${l.length}</span></h2>${l.map(kanCard).join('')||'<p class="bd-empty">None</p>'}</section>`).join('')}</div>`;
  else body=`<div class="bd-split${S.phoneDetail&&S.sel?' show-detail':''}"><aside class="bd-rail" aria-label="Orders">${rail}</aside><section class="bd-detail" aria-live="polite">${narrow()&&S.sel?'<button type="button" class="btn ghost bd-sm bd-back" id="bd-back">← All orders</button>':''}${detail(find(S.sel))}</section></div>`;
  const keepMin=$('#bd-min')&&document.activeElement===$('#bd-min')?$('#bd-min').value:null,scroll=$('.bd-rail')?$('.bd-rail').scrollTop:0;
- m.innerHTML=bar+warn+body+(S.started?'':`<div class="bd-start" id="bd-start"><div><h2>Order board</h2><p>Tap to start. This turns on the new-order sound${'wakeLock' in navigator?' and keeps the screen awake':''}.</p><button type="button" class="btn bd-big" id="bd-go">Start the board</button><p><label><input type="checkbox" id="bd-startmute"${S.muted?' checked':''}> Start with sound off</label></p></div></div>`);
+ m.innerHTML=bar+warn+modes+body+(S.started?'':`<div class="bd-start" id="bd-start"><div><h2>Order board</h2><p>Tap to start. This turns on the new-order sound${'wakeLock' in navigator?' and keeps the screen awake':''}.</p><button type="button" class="btn bd-big" id="bd-go">Start the board</button><p><label><input type="checkbox" id="bd-startmute"${S.muted?' checked':''}> Start with sound off</label></p></div></div>`);
  if(keepMin!=null&&$('#bd-min')){$('#bd-min').value=keepMin;$('#bd-min').focus()}
  if($('.bd-rail'))$('.bd-rail').scrollTop=scroll;
  S.lastPaint=Date.now()}
@@ -188,6 +199,8 @@ function wire(){document.addEventListener('click',e=>{const t=e.target.closest('
  const o=find(S.sel);
  if(t.id==='bd-go'){S.started=true;S.muted=!!($('#bd-startmute')&&$('#bd-startmute').checked);LS.set('cc_board_mute',S.muted);
   try{S.ac=S.ac||new (window.AudioContext||window.webkitAudioContext)();S.ac.resume()}catch(x){}if(S.awake)keepAwake(true);paint();return}
+ if(t.dataset.mode){S.mode=t.dataset.mode;LS.set('cc_board_mode',S.mode);paint();window.scrollTo(0,0);return}
+ if(t.dataset.tb)return;
  if(t.dataset.sel){S.sel=t.dataset.sel;S.flash.delete(S.sel);S.phoneDetail=true;paint();if(narrow())window.scrollTo(0,0);return}
  if(t.dataset.f){S.filter=t.dataset.f;paint();return}
  if(t.id==='bd-back'){S.phoneDetail=false;S.sel=null;paint();return}
@@ -234,6 +247,6 @@ async function start(){const m=main();m.classList.add('bd-main');document.body.c
  const POLL=window.CC_BOARD_POLL_MS||20000;let last=Date.now();
  S.timer=setInterval(()=>{const live=C.live&&C.live.state==='live';const due=Date.now()-last>=(live&&!S.q.length?(window.CC_BOARD_LIVE_POLL_MS||60000):POLL);
   if(due){last=Date.now();refresh();if(S.q.length&&S.retryRes)S.retryRes()}else if(!document.querySelector('.bd-dlgw')&&document.activeElement&&document.activeElement.id!=='bd-min')paint()},window.CC_BOARD_TICK_MS||15000)}
-C.board={_s:S,refresh,suggest};
+C.board={_s:S,refresh,suggest,paint};
 start().catch(e=>{console.error(e);const m=main();if(m)m.insertAdjacentHTML('beforeend','<div class="notice err">Something went wrong. Please refresh.</div>')});
 })();

@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.32.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers)
+CARRIACOU CONNECT MARKETPLACE v1.33 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1359,3 +1359,31 @@ v1.32.1 OPEN ORDER BOARD ENTRY POINTS (local follow-up; not pushed until Daniel 
   storefronts; and as a small owner-only link on the public shop page (in the existing team bar, never shown to customers).
   A live "N new" count is included when the dashboard has already loaded new orders (no new migration). Service worker VERSION v1.32.1.
 
+v1.33 ORDER BOARD PHASE 2: TABLES AND DINE-IN TABS (local; not pushed or applied live until Daniel says so)
+  Order board (Pizzeria / Restaurant shops) gets an "Orders | Tables" switch. Tables view: a grid of the shop's tables
+  (Free, Seated, Cooking, Food ready) with party, running total and items still to serve. Tap a free table to open a tab
+  (party name and guests optional); one open tab per table. "Tables setup" (owner or sub-admin) adds, renames, sets seats,
+  orders and archives tables (quick add "Table 1 to N"); a table with an open tab cannot be archived. Up to 200 tables.
+  Rounds: "+ Add items" opens the menu; plain items add in one tap, items with options / Pizza Builder open the usual builder
+  ("Add to round"). "Send to kitchen" sends the round through place_order, so the server prices it (presets, deals, VAT,
+  You saved) exactly like an online order. Each round is a normal kitchen ticket: fulfilment dine_in, no customer, labelled
+  "Table N · R#" on the board ("Table N (round #)" on kitchen tickets), accepted straight into Preparing. A dropped connection never sends a
+  round twice (retry key per round).
+  Served ticks: a big "Served" button per line (or "Served all N" and "+1"), "Serve whole round", and Undo (toast, or the
+  Undo button for 2 minutes). Serving does not change the ticket's status; the board's "Served · clear" button completes a
+  Ready dine-in ticket. Ticks are polled (no realtime push).
+  Close & pay: allowed when no round is New or Preparing. Shows the total and "You saved"; paid by Cash or Card at the counter
+  (recorded with vendor_record_payment, oldest round first); part payments allowed, overpaying refused. Connect Pay is not
+  offered on tabs (wallets are parked and a tab has no customer account). Closing completes Ready rounds and stores a snapshot.
+  The closed tab shows a receipt with a PDF (existing receipt code, Tab_<T-number>_<table>.pdf); "Bill (PDF)" while open.
+  Access: shop staff and sub-admins work tabs; owners / sub-admins manage tables; customers and other shops cannot see any of
+  it. All writes go through SECURITY DEFINER RPCs; the tables themselves are select-only for the shop team.
+  Dine-in ignores opening hours and "pickup off"; the platform's direct fee applies; no CC points; customer reports skip tabs.
+  Order throttle split: online orders 10 per 10 min per shop, dine-in / staff 40 per 10 min. Both block over the limit and raise
+  a HIGH alert (one open alert per shop per channel). Inserts made through the API with no signed-in user (anon) are now counted
+  and blocked too; only database-console / service sessions are skipped.
+  SQL, in this order, after storefront_preset_savings_v1_32.sql: supabase/tables_tabs_v1_33.sql, then
+  supabase/order_throttle_split_v1_33.sql. Both safe to re-run. Without them the board hides the Tables switch and works as v1.32.
+  Not in this release (Phase 3): QR menus at the table, kiosk, customer self-ordering, realtime push for served ticks.
+  Service worker VERSION v1.33 (adds tabs.js and orderpdf.js to the shell).
+  Tests: test/pgtabs.mjs (90), test/tabs_flow.js + mock_tabs.js (screenshots in screens/v1_33).

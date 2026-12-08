@@ -4,6 +4,8 @@
 //   a quantity and a live price. The price shown comes from price_configured_item (the server); checkout prices every line again.
 // CC.opts.shopInfo(sb, vendorId) reads shop_option_products once per shop (which items need choices, their starting price, presets).
 // CC.opts.addPreset(product) adds a locked set-menu item in one tap (the server fills in the shop's choices).
+// v1.33: open({..., sink, addLabel}) and addPreset(p, q, sink) can write to another line store with addLine/updateLine
+//   (the Order Board's table tab uses this); without sink everything goes to the cart as before.
 // The full Pizza Builder (a drawn pizza) is Phase 3. Shops without a live template never show options.
 (function(){
 const C=window.CC||(window.CC={});
@@ -16,10 +18,10 @@ async function shopInfo(sb,vendorId){
  if(!vendorId)return {};if(shopCache[vendorId])return shopCache[vendorId];
  shopCache[vendorId]=(async()=>{try{const r=await sb.rpc('shop_option_products',{p_vendor:vendorId});return r.error||!r.data?{}:r.data}catch(e){return {}}})();
  return shopCache[vendorId]}
-async function addPreset(p,q){
+async function addPreset(p,q,sink){
  const sb=await C.client();let pr=null;try{const r=await sb.rpc('price_configured_item',{p_product:p.id,p_selections:null,p_note:null});pr=r.data}catch(e){}
  if(!pr||!pr.ok)return {error:{message:(pr&&pr.error)||'This item cannot be added right now.'}};
- return C.cart.addLine({product_id:p.id,qty:Math.max(1,Math.min(99,q||1)),selections:pr.input||null,summary:pr.summary,unit:pr.unit_price_xcd,regular:pr.regular_unit_price_xcd,name:pr.name||p.name})}
+ return (sink||C.cart).addLine({product_id:p.id,qty:Math.max(1,Math.min(99,q||1)),selections:pr.input||null,summary:pr.summary,unit:pr.unit_price_xcd,regular:pr.regular_unit_price_xcd,name:pr.name||p.name})}
 function groupRule(g){
  const parts=[];
  if(g.is_size||g.max_picks===1)parts.push(g.required||g.min_picks>0?'Choose 1':'Optional, choose 1');
@@ -66,7 +68,7 @@ async function open(o){
    ${P.line_note_enabled?`<label class="optnote">Special instructions (optional)<textarea id="opt-note" rows="2" maxlength="200" placeholder="e.g. well done, no onions">${esc(note)}</textarea><small><span id="opt-nc">${note.length}</span>/200</small></label>`:''}
    <div class="optfoot"><div class="ci-qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="One less"${qty<=1?' disabled':''}>−</button><input id="opt-q" type="number" min="1" max="99" value="${qty}" aria-label="Quantity"><button type="button" data-q="1" aria-label="One more"${qty>=99?' disabled':''}>+</button></div>
     <div class="optsum" aria-live="polite">${last&&last.ok?`<b>${xcd(Number(last.unit_price_xcd)*qty)}</b><small>${qty>1?qty+' × '+xcd(last.unit_price_xcd)+' · ':''}${esc(last.summary||'')}</small>`:err?`<span class="opterr">${esc(err)}</span>`:'<small>Working out the price…</small>'}</div></div>
-   <button type="button" class="btn optgo" id="opt-go"${!P.orderable||!(last&&last.ok)?' disabled':''}>${edit?'Update item':'Add to cart'}${last&&last.ok?' · '+xcd(Number(last.unit_price_xcd)*qty):''}</button>
+   <button type="button" class="btn optgo" id="opt-go"${!P.orderable||!(last&&last.ok)?' disabled':''}>${edit?'Update item':(o.addLabel||'Add to cart')}${last&&last.ok?' · '+xcd(Number(last.unit_price_xcd)*qty):''}</button>
    <p class="opt-msg notice err" role="alert" hidden></p>`;
   wire();
   if(fNote){const n2=d.querySelector('#opt-note');if(n2){n2.focus();n2.setSelectionRange(n2.value.length,n2.value.length)}}
@@ -87,7 +89,7 @@ async function open(o){
   const nt=d.querySelector('#opt-note');if(nt){nt.oninput=()=>{note=nt.value.slice(0,200);d.querySelector('#opt-nc').textContent=note.length;reprice()};}
   const go=d.querySelector('#opt-go');if(go)go.onclick=async()=>{go.disabled=true;
    const s=locked?(last.input||null):sel(),meta={summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd};
-   const res=edit?await C.cart.updateLine(o.line.lid,qty,s,note.trim(),meta):await C.cart.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd,name:P.name});
+   const K=o.sink||C.cart;const res=edit?await K.updateLine(o.line.lid,qty,s,note.trim(),meta):await K.addLine({product_id:P.product_id,qty,selections:s,note:note.trim(),summary:last.summary,unit:last.unit_price_xcd,regular:last.regular_unit_price_xcd,name:P.name});
    if(res&&res.error){const m=d.querySelector('.opt-msg');m.textContent=String(res.error.message||'Could not add this item.');m.hidden=false;go.disabled=false;return}
    close();if(o.onDone)o.onDone({qty,summary:last.summary,edit})}};
  draw();price();

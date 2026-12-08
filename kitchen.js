@@ -23,7 +23,7 @@ function itemHtml(it){const x=split(it);const plain=!Array.isArray(it.selections
 function ticket(o){const st=(C.SLABEL&&C.SLABEL[o.status])||o.status;
  return `<article class="kt-t${o.status==='placed'?' new':''}"><div class="kt-th"><b>${esc(o.order_number)}</b><span class="kt-st">${esc(st)}</span></div>
   ${o.is_catering?`<p class="kt-cat"><b>CATERING</b> for ${esc(dt(o.scheduled_for))}</p>`:''}
-  <p class="kt-meta">${esc(o.contact_name||'')}${o.fulfilment==='delivery'?' · Delivery':' · Pickup'} · ordered ${esc(tm(o.created_at))}${o.menu_name&&!o.is_catering?' · '+esc(o.menu_name)+' menu':''}${o.ready_estimate_at&&!o.is_catering?`<br><b>Ready around ${esc(tm(o.ready_estimate_at))}</b>`:''}</p>
+  <p class="kt-meta">${esc(o.contact_name||'')}${o.fulfilment==='delivery'?' · Delivery':o.fulfilment==='dine_in'?' · <b>'+esc(o.table_name||'Dine-in')+'</b>'+(o.round_no?' (round '+o.round_no+')':''):' · Pickup'} · ordered ${esc(tm(o.created_at))}${o.menu_name&&!o.is_catering?' · '+esc(o.menu_name)+' menu':''}${o.ready_estimate_at&&!o.is_catering?`<br><b>Ready around ${esc(tm(o.ready_estimate_at))}</b>`:''}</p>
   ${o.discount_source==='deal'&&o.discount_label?`<p class="kt-deal">Deal: ${esc(o.discount_label)}</p>`:''}
   <ul class="kt-items">${(o.order_items||[]).map(itemHtml).join('')}</ul>
   ${o.notes?`<div class="kt-note">Order note: ${esc(o.notes)}</div>`:''}</article>`}
