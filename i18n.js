@@ -1,18 +1,24 @@
 // v1.34 Customer languages. English (default and fallback), Español, Français, Português (Brasil), Deutsch, Italiano.
+// v1.35 Vendor side in Spanish: vendor pages (see VEND) offer English and Español only. They use i18n/vendor_en.json and
+// i18n/vendor_es.json on top of the customer dictionaries. A saved fr/pt/de/it choice (same cc_lang key) shows English on vendor
+// pages and is kept for customer pages. Admin, receipts and PDFs stay English.
 // Dictionaries: i18n/<lang>.json, one flat object of key -> text ({name} placeholders). en.json is the source of truth.
 // CC_I18N.t(key, vars) returns the chosen language, then English, then the key itself.
 // On customer pages only (see CUST), every English UI string from en.json that appears in the page (text, placeholder,
 // aria-label, title, alt, button value, alert/confirm) is swapped for the chosen language, including text drawn later.
 // Vendor-written text is never matched by the phrase list: elements with data-tr="kind:id:field" get their own
 // translations from listing_translations_get (English when missing or stale). Elements inside [data-i18n-skip] or
-// [translate=no] are left alone. Vendor pages, Studio, Order Board, Kitchen, admin and every receipt/PDF stay English.
+// [translate=no] are left alone. Admin and every receipt/PDF stay English.
 (function(){
 'use strict';
-const DICT_V='1.34.1';
+const DICT_V='1.35.0';
 const LANGS=[
  {c:'en',n:'English',loc:'en-GB',f:'gb'},{c:'es',n:'Español',loc:'es-ES',f:'es'},{c:'fr',n:'Français',loc:'fr-FR',f:'fr'},
  {c:'pt',n:'Português',loc:'pt-BR',f:'br'},{c:'de',n:'Deutsch',loc:'de-DE',f:'de'},{c:'it',n:'Italiano',loc:'it-IT',f:'it'}];
 const CUST=['home','browse','vendor','product','cart','checkout','consumer','account','login','signup','offline','store','rewards'];
+// Vendor pages: dashboard + Vendor Studio, Order Board (Tables/Tabs, Kitchen), POS, vendor application, plans, team invite. Spanish only.
+const VEND=['vendordash','board','pos','apply','tiers','invite'];
+const VLANGS=['en','es'];
 const FLAGS={
  gb:'<svg viewBox="0 0 60 30" aria-hidden="true"><clipPath id="lpgb"><path d="M0 0v30h60V0z"/></clipPath><g clip-path="url(#lpgb)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" stroke="#C8102E" stroke-width="3"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></g></svg>',
  es:'<svg viewBox="0 0 3 2" aria-hidden="true"><path fill="#AA151B" d="M0 0h3v2H0z"/><path fill="#F1BF00" d="M0 .5h3v1H0z"/></svg>',
@@ -22,7 +28,9 @@ const FLAGS={
  it:'<svg viewBox="0 0 3 2" aria-hidden="true"><path fill="#009246" d="M0 0h1v2H0z"/><path fill="#fff" d="M1 0h1v2H1z"/><path fill="#CE2B37" d="M2 0h1v2H2z"/></svg>'};
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const page=()=>(document.body&&document.body.dataset.page)||document.documentElement.dataset.page||'';
+const isVend=()=>VEND.includes(page());
 const known=c=>LANGS.some(l=>l.c===c);
+const allowed=c=>known(c)&&(!isVend()||VLANGS.includes(c));
 let saved=LS.get('cc_lang');if(!known(saved))saved=null;
 const S={lang:'en',active:false,dict:{},en:{},ready:false,map:null,tpl:null,done:new WeakMap(),ours:new WeakMap(),waiters:[]};
 const info=c=>LANGS.find(l=>l.c===c)||LANGS[0];
@@ -92,8 +100,11 @@ async function fetchListings(items){try{if(!window.CC||!window.CC.configured||!w
 // ---------- picker (top-right of the header) ----------
 function pickerHtml(){const cur=info(S.lang);
  return `<div class="lp" id="langPick" data-i18n-skip><button type="button" class="lp-btn" id="lpBtn" aria-haspopup="true" aria-expanded="false" aria-controls="lpMenu" aria-label="${cur.n} – ${t('lang.choose')}"><span class="lp-flag">${FLAGS[cur.f]}</span><span class="lp-name" lang="${cur.c}">${cur.n}</span><svg class="lp-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></button>
- <ul class="lp-menu" id="lpMenu" role="menu" aria-label="${t('lang.choose')}" hidden>${LANGS.map(l=>`<li role="none"><button type="button" role="menuitemradio" aria-checked="${l.c===S.lang}" data-lang="${l.c}" lang="${l.c}" tabindex="-1"><span class="lp-flag">${FLAGS[l.f]}</span><span>${l.n}</span>${l.c===S.lang?'<span class="lp-tick" aria-hidden="true">✓</span>':''}</button></li>`).join('')}</ul></div>`}
-function choose(c){if(!known(c))return;LS.set('cc_lang',c);LS.set('cc_lang_sugg','done');if(c===S.lang){closeMenu();return}location.reload()}
+ <ul class="lp-menu" id="lpMenu" role="menu" aria-label="${t('lang.choose')}" hidden>${LANGS.filter(l=>allowed(l.c)).map(l=>`<li role="none"><button type="button" role="menuitemradio" aria-checked="${l.c===S.lang}" data-lang="${l.c}" lang="${l.c}" tabindex="-1"><span class="lp-flag">${FLAGS[l.f]}</span><span>${l.n}</span>${l.c===S.lang?'<span class="lp-tick" aria-hidden="true">✓</span>':''}</button></li>`).join('')}</ul></div>`}
+function choose(c){if(!allowed(c))return;LS.set('cc_lang_sugg','done');
+ // on a vendor page showing English only because fr/pt/de/it is saved, picking English keeps that customer choice
+ if(c===S.lang&&isVend()&&saved&&!VLANGS.includes(saved)){closeMenu();return}
+ LS.set('cc_lang',c);if(c===S.lang){closeMenu();return}location.reload()}
 function openMenu(focusIdx){const b=document.getElementById('lpBtn'),m=document.getElementById('lpMenu');if(!b||!m)return;m.hidden=false;b.setAttribute('aria-expanded','true');
  const items=[...m.querySelectorAll('[data-lang]')];const i=focusIdx!=null?focusIdx:Math.max(0,items.findIndex(x=>x.dataset.lang===S.lang));(items[(i+items.length)%items.length]||items[0]).focus()}
 function closeMenu(refocus){const b=document.getElementById('lpBtn'),m=document.getElementById('lpMenu');if(!b||!m||m.hidden)return;m.hidden=true;b.setAttribute('aria-expanded','false');if(refocus)b.focus()}
@@ -119,7 +130,7 @@ function placePicker(){const el=document.getElementById('langPick');if(!el)retur
 
 // ---------- one-time suggestion ----------
 function suggest(){if(saved||LS.get('cc_lang_sugg')||page()==='offline')return;const prefs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).map(x=>String(x).toLowerCase().slice(0,2));
- const c=prefs.find(x=>known(x));if(!c||c==='en')return;const l=info(c);
+ const c=prefs.find(x=>allowed(x));if(!c||c==='en')return;const l=info(c);
  fetchDict(c).then(d=>{const q=(d&&d['lang.suggest'])||'View this site in {lang}?';const yes=(d&&d['lang.suggest_yes'])||'Yes';
   const bar=document.createElement('div');bar.className='lp-sugg';bar.id='lpSugg';bar.setAttribute('role','region');bar.setAttribute('aria-label','Language');bar.setAttribute('data-i18n-skip','');
   bar.innerHTML=`<span class="lp-flag">${FLAGS[l.f]}</span><p><span lang="${c}">${fill(q,{lang:l.n})}</span> <small>View this site in ${l.n}?</small></p><button type="button" class="btn lp-yes" lang="${c}">${yes} · ${l.n}</button><button type="button" class="btn ghost lp-no">No, thanks</button>`;
@@ -129,17 +140,18 @@ function suggest(){if(saved||LS.get('cc_lang_sugg')||page()==='offline')return;c
 // ---------- start ----------
 function onBody(f){if(document.body)f();else document.addEventListener('DOMContentLoaded',f)}
 const pReady=new Promise(res=>S.waiters.push(res));
-function start(){S.active=CUST.includes(page());
- const want=S.active?(saved||'en'):'en';S.lang=want;document.documentElement.lang=want==='pt'?'pt-BR':want;
+function start(){S.active=CUST.includes(page())||isVend();
+ const want=S.active?(isVend()&&!VLANGS.includes(saved)?'en':(saved||'en')):'en';S.lang=want;document.documentElement.lang=want==='pt'?'pt-BR':want;
  window.CC_I18N.lang=want;
  if(!S.active){S.ready=true;S.waiters.forEach(f=>f());return}
  const go=()=>{build();S.ready=true;if(want!=='en'){patchDates(info(want).loc);wrapDialogs();walk(document.body);listings();if(document.title){const x=tr(document.title);if(x)document.title=x}observe()}
   document.documentElement.classList.remove('i18n-wait');S.waiters.forEach(f=>f());
   let tries=0;const mp=()=>{if(!mountPicker()&&++tries<120)setTimeout(mp,60)};if(page()!=='offline')mp();suggest()};
+ const V=isVend(),ve=V?cached('vendor_en'):null,vd=V&&want!=='en'?cached('vendor_'+want):null;
  const ce=cached('en'),cd=want==='en'?ce:cached(want);
- if(ce&&cd){S.en=ce;S.dict=cd;go();return}
+ if(ce&&cd&&(!V||(ve&&(want==='en'||vd)))){S.en=V?Object.assign({},ce,ve):ce;S.dict=want==='en'?S.en:(V?Object.assign({},cd,vd):cd);go();return}
  if(want!=='en'){document.documentElement.classList.add('i18n-wait');setTimeout(()=>document.documentElement.classList.remove('i18n-wait'),1500)}
- Promise.all([fetchDict('en'),want==='en'?null:fetchDict(want)]).then(([e,d])=>{S.en=e||{};S.dict=want==='en'?S.en:(d||{});go()})}
+ Promise.all([fetchDict('en'),want==='en'?null:fetchDict(want),V?fetchDict('vendor_en'):null,V&&want!=='en'?fetchDict('vendor_'+want):null]).then(([e,d,ve2,vd2])=>{S.en=Object.assign({},e||{},ve2||{});S.dict=want==='en'?S.en:Object.assign({},d||{},vd2||{});go()})}
 window.CC_I18N={t,tr:s=>tr(s)??s,lang:'en',langs:LANGS.map(l=>({code:l.c,name:l.n,locale:l.loc})),flags:FLAGS,set:choose,ready:()=>pReady,
  locale:()=>info(S.lang).loc,active:()=>S.active,_s:S,refreshListings:()=>{LT.asked.clear();listings()}};
 onBody(start);

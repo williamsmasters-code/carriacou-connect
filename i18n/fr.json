@@ -1,5 +1,5 @@
 {
-"_v": "1.34.1",
+"_v": "1.35.0",
 "lang.choose": "Choisir la langue",
 "lang.suggest": "Afficher ce site en {lang} ?",
 "lang.suggest_yes": "Oui",
@@ -46,8 +46,8 @@
 "foot.sell": "Vendre sur Carriacou Connect",
 "foot.terms": "Conditions vendeurs (projet)",
 "foot.tag": "Mer, récif, épices et voile : fait à Carriacou.",
-"banner.mock": "Aperçu v1.34.1 – les produits marqués SAMPLE sont fictifs. Payez au retrait, ou par carte en MODE TEST (pas d’argent réel). Livraison bientôt disponible. CC Cash et les formules sont en MODE TEST. Aucune facturation réelle.",
-"banner.live": "Aperçu v1.34.1 – les produits marqués SAMPLE sont fictifs. Paiement au retrait uniquement pour l’instant (paiement par carte bientôt). Livraison bientôt disponible. CC Cash et les formules sont en MODE TEST. Aucune facturation réelle.",
+"banner.mock": "Aperçu v1.34 – les produits marqués SAMPLE sont fictifs. Payez au retrait, ou par carte en MODE TEST (pas d’argent réel). Livraison bientôt disponible. CC Cash et les formules sont en MODE TEST. Aucune facturation réelle.",
+"banner.live": "Aperçu v1.34 – les produits marqués SAMPLE sont fictifs. Paiement au retrait uniquement pour l’instant (paiement par carte bientôt). Livraison bientôt disponible. CC Cash et les formules sont en MODE TEST. Aucune facturation réelle.",
 "cat.food": "Alimentation et épices",
 "cat.crafts": "Artisanat et art",
 "cat.fashion": "Mode et textiles",
