@@ -1427,3 +1427,32 @@ v1.34.1 OPTION PRICE TABLE HEADER FIX (local; not pushed until Daniel says so)
   min-width 100%, so the header band and cream body span the full width, including the delete column; on phones the wrapper
   scrolls sideways as before. The Tables setup list (table.tb-set) had the same short band and is fixed the same way.
   Service worker VERSION v1.34.1. Banner/footer version labels v1.34.1. Dictionary _v / DICT_V 1.34.1 (banner strings only).
+
+v1.35 VENDOR SPANISH (local; not pushed until Daniel says so)
+  Daniel (pt195u): "The menu options for the vendor should also be available in Spanish, since there are plans to have Spanish
+  vendors. The other languages aren't necessary for vendors, only customers."
+  The vendor side is now available in English and Spanish (Español), using the same translator and the same saved choice
+  (localStorage cc_lang) as the customer languages of v1.34.
+  Vendor pages: dashboard-vendor.html (Vendor Studio: Products, Orders, Analytics, Campaigns, Pickup & tax, Reviews, Storefront,
+  Gift cards, Team & plan), board.html (Order Board, Tables and dine-in tabs, Kitchen view), pos.html, apply.html (vendor signup),
+  tiers.html (plans), accept-invite.html (team invite). i18n.js is loaded on these pages too.
+  Dictionaries: i18n/vendor_en.json and i18n/vendor_es.json (3,154 keys, flat key -> text, {placeholders}; key = v.<sha1 of the
+  English text>). On vendor pages they are merged on top of the customer dictionaries en.json / es.json, so shared strings
+  (header, footer, banner) are translated once. Dictionaries are cached on the device (cc_i18n_vendor_en / cc_i18n_vendor_es)
+  and precached by the service worker. Built from the master tables in /workspace/cconnect/i18nwork/vmaster with build_vendor.py.
+  Picker: on vendor pages the language menu lists only English and Español. If the saved choice is fr, pt, de or it, vendor pages
+  show English and the saved choice is kept, so customer pages still show that language. Choosing English on a vendor page while
+  fr/pt/de/it is saved changes nothing.
+  Stays English: admin pages (no translator), customer receipts, tab receipts (the receipt itself; the buttons around it are
+  translated), order PDFs and receipt PDFs, and printed kitchen tickets (Print writes the English tickets into a separate hidden
+  page and prints that). Vendor-entered text (product names, notes, table names, shop descriptions) is shown as entered.
+  Table status "Free" is shown as "Libre" (an element marked data-i18n-ctx="tbl"), because a price that is free is "Gratis".
+  Translator: "A · B" strings whose parts each have an entry use those parts before any loose template; a few templates that were
+  too generic (they could also match vendor-entered text) were dropped and replaced by typed ones ({n} = number).
+  Layout: in Spanish the Studio tab strip uses tighter tabs and wraps to a second row from 761 px, so it no longer pushes the page
+  wider at 1024.
+  Service worker VERSION v1.35. Banner/footer version labels v1.35. Dictionary _v / DICT_V 1.35.0.
+  No SQL.
+  Tests (outside the repo, /workspace/cconnect/test): test/vendor_i18n_flow.js (picker offers only en and es on vendor pages,
+  fr/pt/de/it fallback, admin stays English), test/vendor_es_flow.js (Spanish content on dashboard, Studio tabs, Order Board,
+  Tables and tabs; receipt, receipt PDF and printed kitchen tickets stay English; layout at 390, 1024 and 1280).
