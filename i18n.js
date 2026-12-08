@@ -52,6 +52,8 @@ function build(){S.map=new Map();S.tpl=[];
   else if(!S.map.has(e))S.map.set(e,k)}
  S.tpl.sort((a,b)=>b.len-a.len)}
 function trCore(s){const k=S.map.get(s);if(k!==undefined){const v=S.dict[k];return v==null?null:v}
+ // 'A · B' where every part has its own entry: use those (beats a loose template such as '{a} order{b} · {c}')
+ if(s.includes(' · ')){const ps=s.split(' · ');if(ps.length>1){const o=[];for(const x of ps){const y=x.trim()?trCore(x.trim()):null;if(y==null)break;o.push(y)}if(o.length===ps.length)return o.join(' · ')}}
  for(const p of S.tpl){const m=s.match(p.re);if(m){const v=S.dict[p.k];if(v==null)return null;const vars={};p.names.forEach((n,i)=>{const x=m[i+1],nx=norm(x),y=nx&&/[A-Za-z]/.test(nx)?trCore(nx):null;vars[n]=y!=null?x.match(/^\s*/)[0]+y+x.match(/\s*$/)[0]:x});return fill(v,vars)}}
  // 'A · B · C': translate each part on its own (e.g. 'Size: Large · Toppings: Ham')
  if(s.includes(' · ')){const parts=s.split(' · ');if(parts.length>1){let hit=false;const o=parts.map(x=>{const y=x.trim()?trCore(x.trim()):null;if(y!=null){hit=true;return y}return x});if(hit)return o.join(' · ')}}
