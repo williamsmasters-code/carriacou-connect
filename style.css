@@ -1419,7 +1419,11 @@ html.i18n-wait body{visibility:hidden}
 .lp-sugg p{margin:0;font-weight:700}.lp-sugg p small{display:block;font-weight:500;color:#4a6670}.lp-sugg .btn{min-height:42px;padding:.45rem 1rem}
 /* desktop: the picker sits in the empty top-right corner of the header's first row (logo + role chip). It is absolute, so the
    nav row below keeps its full width and never wraps because of the picker (no reserved padding). */
-@media (min-width:761px){body.has-lp header .row{position:relative}body.has-lp header .lp{position:absolute;top:.55rem;right:.9rem}}
+/* desktop: the picker is moved into the preview banner (top strip) by i18n.js and sits at its right end; the banner text gets
+   side padding so it never runs under the picker. The header row itself is exactly as before v1.34. */
+.banner{position:relative}
+@media (min-width:761px){body.lp-banner .banner>.lp{position:absolute;right:.9rem;top:50%;transform:translateY(-50%)}
+ body.lp-banner .banner{padding-left:9.5rem;padding-right:9.5rem}}
 /* phone: the picker stays in the top-right corner. 481-760px: logo, role chip, picker on one row. <=480px: logo + picker on
    the first row, the role chip starts the second row, the nav below (same header height as before the picker). */
 @media (max-width:760px){body.has-lp header .rolechip{margin-left:auto;margin-right:0}body.has-lp header .lp{order:2}.lp-btn{min-height:38px;padding:.25rem .55rem;font-size:.85rem}

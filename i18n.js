@@ -107,7 +107,15 @@ function wirePicker(el){const b=el.querySelector('#lpBtn'),m=el.querySelector('#
   else if(e.key==='Escape'){e.preventDefault();closeMenu(true)}else if(e.key==='Tab'){closeMenu()}});
  document.addEventListener('click',e=>{if(!el.contains(e.target))closeMenu()})}
 function mountPicker(){if(document.getElementById('langPick'))return true;const row=document.querySelector('header .row');if(!row)return false;
- const chip=row.querySelector('#roleChip');if(chip)chip.insertAdjacentHTML('afterend',pickerHtml());else row.insertAdjacentHTML('beforeend',pickerHtml());const el=document.getElementById('langPick');wirePicker(el);document.body.classList.add('has-lp');return true}
+ const chip=row.querySelector('#roleChip');if(chip)chip.insertAdjacentHTML('afterend',pickerHtml());else row.insertAdjacentHTML('beforeend',pickerHtml());const el=document.getElementById('langPick');wirePicker(el);document.body.classList.add('has-lp');placePicker();
+ if(!placePicker.wired){placePicker.wired=true;window.addEventListener('resize',placePicker)}return true}
+// Desktop (>=761px): the header row is one line (logo, role chip, nav) with no room at its right end, so the picker goes to the
+// right end of the preview banner above it (still the top-right corner). Phone: the picker stays in the header row.
+function placePicker(){const el=document.getElementById('langPick');if(!el)return;const desk=window.matchMedia('(min-width:761px)').matches;
+ const banner=document.querySelector('.banner'),row=document.querySelector('header .row');
+ if(desk&&banner){if(el.parentNode!==banner)banner.appendChild(el);document.body.classList.add('lp-banner')}
+ else if(row&&el.parentNode!==row){const chip=row.querySelector('#roleChip');if(chip)chip.insertAdjacentElement('afterend',el);else row.appendChild(el);document.body.classList.remove('lp-banner')}
+ else if(!desk)document.body.classList.remove('lp-banner')}
 
 // ---------- one-time suggestion ----------
 function suggest(){if(saved||LS.get('cc_lang_sugg')||page()==='offline')return;const prefs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).map(x=>String(x).toLowerCase().slice(0,2));
