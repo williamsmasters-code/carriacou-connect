@@ -63,7 +63,10 @@ function tr(s){if(s==null)return null;const str=String(s);const core=norm(str);i
 const SKIPTAG={SCRIPT:1,STYLE:1,NOSCRIPT:1,TEXTAREA:1,CODE:1,PRE:1,svg:1,SVG:1};
 const ATTRS=['placeholder','aria-label','title','alt'];
 function skipped(el){for(let e=el;e&&e.nodeType===1;e=e.parentElement){if(SKIPTAG[e.tagName])return true;if(e.hasAttribute('data-i18n-skip')||e.getAttribute('translate')==='no'||e.hasAttribute('data-tr')||e.isContentEditable)return true}return false}
-function doText(n){if(S.ours.get(n)===n.nodeValue)return;const p=n.parentElement;if(!p||skipped(p))return;const v=tr(n.nodeValue);if(v!=null){n.nodeValue=v;S.ours.set(n,v)}}
+// words whose Spanish depends on where they sit (an element with data-i18n-ctx): a table that is Free is 'Libre', a price is 'Gratis'
+const CTX={tbl:{es:{'Free':'Libre','Closed':'Cerrada'}}};
+function ctxTr(p,s){const c=p.closest&&p.closest('[data-i18n-ctx]');if(!c)return null;const m=CTX[c.getAttribute('data-i18n-ctx')];const x=m&&m[S.lang];const k=norm(s);return x&&Object.prototype.hasOwnProperty.call(x,k)?s.match(/^\s*/)[0]+x[k]+s.match(/\s*$/)[0]:null}
+function doText(n){if(S.ours.get(n)===n.nodeValue)return;const p=n.parentElement;if(!p||skipped(p))return;const v=ctxTr(p,n.nodeValue)??tr(n.nodeValue);if(v!=null){n.nodeValue=v;S.ours.set(n,v)}}
 function doAttrs(el){if(skipped(el))return;let m=S.done.get(el);if(!m){m={};S.done.set(el,m)}
  for(const a of ATTRS){const v=el.getAttribute(a);if(v&&m[a]!==v){const x=tr(v);if(x!=null){el.setAttribute(a,x);m[a]=x}else m[a]=v}}
  if(el.tagName==='INPUT'&&/^(button|submit|reset)$/i.test(el.type)&&el.value&&m.value!==el.value){const x=tr(el.value);if(x!=null){el.value=x;m.value=x}else m.value=el.value}}

@@ -32,10 +32,16 @@ function html(orders){const open=(orders||[]).filter(o=>OPEN.includes(o.status))
  const wait=open.filter(o=>o.placed_while_closed&&o.status==='placed'&&!o.is_catering),now=open.filter(o=>!wait.includes(o)&&!cat.includes(o));
  return {open,body:`${cat.length?`<h3 class="kt-h">Catering orders (${cat.length})</h3><p class="muted">Scheduled for a date: soonest first.</p><div class="kt-grid">${cat.map(ticket).join('')}</div>`:''}${wait.length?`<h3 class="kt-h">Waiting for opening (${wait.length})</h3><p class="muted">Placed while the shop was closed. Start these when you open.</p><div class="kt-grid">${wait.map(ticket).join('')}</div>`:''}
   <h3 class="kt-h">To make (${now.length})</h3>${now.length?`<div class="kt-grid">${now.map(ticket).join('')}</div>`:'<p class="muted">No open orders right now.</p>'}`}}
-function open(orders,o={}){let d=document.getElementById('kt-dlg');if(d)d.remove();
+// v1.35 Kitchen tickets print in English whatever language the screen shows: the tickets are written into a separate
+// hidden page (the translator never touches it) and that page is printed. Name, notes and items are shown as entered.
+function printEnglish(body){const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.setAttribute('tabindex','-1');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+ let done=false;const go=()=>{if(done)return;done=true;try{f.contentWindow.focus();f.contentWindow.print()}catch(e){window.print()}setTimeout(()=>f.remove(),1500)};
+ f.onload=()=>setTimeout(go,150);document.body.appendChild(f);
+ const w=f.contentWindow.document;w.open();w.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kitchen tickets</title><link rel="stylesheet" href="style.css"></head><body class="kt-printing"><div id="kt-dlg" class="kt-wrap"><div class="kt-body">'+body+'</div></div></body></html>');w.close();setTimeout(go,1500)}
+function open(orders,o={}){let d=document.getElementById('kt-dlg');if(d)d.remove();let last='';
  d=document.createElement('div');d.id='kt-dlg';d.className='kt-wrap';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Kitchen view');
  const paint=list=>{const h=html(list);d.innerHTML=`<div class="kt-bar"><h2>Kitchen view</h2><span class="muted">${h.open.length} open order${h.open.length===1?'':'s'} · oldest first</span><span class="kt-sp"></span><button type="button" class="btn ghost" id="kt-print">Print</button><button type="button" class="btn" id="kt-close">Close</button></div><div class="kt-body">${h.body}</div>`;
-  d.querySelector('#kt-close').onclick=close;d.querySelector('#kt-print').onclick=()=>{document.body.classList.add('kt-printing');window.print();setTimeout(()=>document.body.classList.remove('kt-printing'),500)}};
+  last=h.body;d.querySelector('#kt-close').onclick=close;d.querySelector('#kt-print').onclick=()=>printEnglish(last)};
  const close=()=>{d.remove();document.removeEventListener('keydown',key);if(o.onClose)o.onClose()};
  const key=e=>{if(e.key==='Escape')close()};
  paint(orders);document.body.appendChild(d);document.addEventListener('keydown',key);d.querySelector('#kt-close').focus();

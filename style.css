@@ -1439,3 +1439,5 @@ html.i18n-wait body{visibility:hidden}
 .tablewrap>table.ops-opts{display:table;width:max-content;min-width:100%}
 .tablewrap>table.tb-set{display:table;width:100%}
 .ops-opts th{color:#fff}
+/* v1.35 Spanish labels are longer: tighter Studio tabs on tablets and small laptops; they wrap to a second row rather than push the page wider */
+@media(min-width:761px){html[lang=es] .dtabs.vtabs{flex-wrap:wrap;gap:.25rem;border-radius:26px}html[lang=es] .dtabs.vtabs button{padding:.5rem .8rem}}

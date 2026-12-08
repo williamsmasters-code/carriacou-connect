@@ -61,7 +61,7 @@ const Cart={tab:null,lines:[],key:null,note:'',
 function card(t){const tb=t.tab,s=(tb&&tb.totals)||{},on=T.sel&&T.sel.table===t.id;
  return `<button type="button" class="tb-card st-${esc(t.state)}${on?' on':''}" data-tb="pick" data-id="${esc(t.id)}" aria-pressed="${on}">
   <span class="tb-cn">${esc(t.name)}</span>${t.seats?`<span class="tb-seats">${t.seats} seats</span>`:''}
-  <span class="tb-st">${esc(STATE[t.state]||t.state)}</span>
+  <span class="tb-st" data-i18n-ctx="tbl">${esc(STATE[t.state]||t.state)}</span>
   ${tb?`<span class="tb-party">${esc(tb.party_name||'Guest')}${tb.covers?' · '+tb.covers:''}</span>
    <span class="tb-tot">${xcd(s.total_xcd)}</span>
    <span class="tb-meta">${s.unserved?`<b class="tb-un">${s.unserved} to serve</b>`:(s.rounds?'All served':'No order yet')} · ${esc(dur(tb.opened_at))}</span>`:'<span class="tb-meta">Tap to seat</span>'}</button>`}
@@ -103,7 +103,7 @@ function tabView(x){const s=x.totals||{},live=x.status==='open',kitchen=(s.ticke
    ${live&&canUpd()&&r.status!=='cancelled'?`<div class="tb-ract">${left>0?`<button type="button" class="btn ghost" data-tb="serveall" data-id="${esc(r.id)}">Serve whole round</button>`:''}${r.status==='confirmed'?`<button type="button" class="btn ghost" data-tb="ready" data-id="${esc(r.id)}">Mark ready</button>`:''}</div>`:''}</section>`}).join('');
  return `<article class="tb-tab"><div class="tb-th"><div><div class="bd-num">${esc(x.tab_number)}</div><h2 class="bd-name">${esc(x.table_name)} · ${esc(x.party_name||'Guest')}${x.covers?` <small>(${x.covers})</small>`:''}</h2>
   <p class="bd-meta">Open ${esc(dur(x.opened_at))} · since ${esc(tm(x.opened_at))} AST${x.opened_by_name?' · '+esc(x.opened_by_name):''} ${live&&canUpd()?'<button type="button" class="linkbtn" data-tb="rename">Edit name</button>':''}</p></div>
-  <span class="tb-st big st-${esc(x.state)}">${esc(STATE[x.state]||x.state)}</span></div>
+  <span class="tb-st big st-${esc(x.state)}" data-i18n-ctx="tbl">${esc(STATE[x.state]||x.state)}</span></div>
   ${live&&canUpd()?`<div class="tb-acts"><button type="button" class="btn bd-big" data-tb="menu">+ Add items${Cart.count()?' ('+Cart.count()+' waiting)':''}</button>
    <button type="button" class="btn alt" data-tb="close"${x.can_close?'':' aria-disabled="true"'}>Close &amp; pay</button>
    ${Number(s.balance_xcd)>0?'<button type="button" class="btn ghost" data-tb="pay">Part payment</button>':''}
@@ -113,10 +113,10 @@ function tabView(x){const s=x.totals||{},live=x.status==='open',kitchen=(s.ticke
   ${rounds||'<p class="muted">Nothing ordered yet. Tap “Add items” to send the first round to the kitchen.</p>'}
   ${totalsHtml(s,false)}<p class="notice" id="tb-msg" hidden></p></article>`}
 function receipt(x){const s=x.totals||{};
- return `<article class="tb-rcpt"><div class="tb-rch"><h2>Receipt · ${esc(x.table_name)}</h2><p class="bd-meta">${esc(x.vendor_name||'')}${x.vendor_number?' · '+esc(x.vendor_number):''}<br>${esc(x.tab_number)} · ${esc(x.party_name||'Guest')}${x.covers?' · '+x.covers+' guests':''}<br>Closed ${esc(tm(x.closed_at))} AST${x.closed_by_name?' by '+esc(x.closed_by_name):''}</p></div>
-  <table class="tb-rt"><tbody>${(x.rounds||[]).filter(r=>r.status!=='cancelled').map(r=>`<tr class="tb-rr"><th colspan="3">Round ${r.round_no} · ${esc(r.order_number)}</th></tr>${(r.items||[]).map(i=>`<tr><td class="q">${i.quantity}×</td><td>${esc(i.product_name)}${i.options_summary?`<small>${esc(i.options_summary)}</small>`:''}</td><td class="a">${xcd(i.line_total_xcd)}</td></tr>`).join('')}${Number(r.discount_xcd)>0?`<tr><td></td><td>${esc(r.discount_label||'Discount')}</td><td class="a">− ${xcd(r.discount_xcd)}</td></tr>`:''}`).join('')}</tbody></table>
-  ${totalsHtml(s,true)}
-  <p class="tb-paid">Paid with <b>${esc(PAY[x.close_method]||x.close_method||'-')}</b>${x.close_note?' · '+esc(x.close_note):''}</p>
+ return `<article class="tb-rcpt"><div class="tb-rch" data-i18n-skip><h2>Receipt · ${esc(x.table_name)}</h2><p class="bd-meta">${esc(x.vendor_name||'')}${x.vendor_number?' · '+esc(x.vendor_number):''}<br>${esc(x.tab_number)} · ${esc(x.party_name||'Guest')}${x.covers?' · '+x.covers+' guests':''}<br>Closed ${esc(tm(x.closed_at))} AST${x.closed_by_name?' by '+esc(x.closed_by_name):''}</p></div>
+  <table class="tb-rt" data-i18n-skip><tbody>${(x.rounds||[]).filter(r=>r.status!=='cancelled').map(r=>`<tr class="tb-rr"><th colspan="3">Round ${r.round_no} · ${esc(r.order_number)}</th></tr>${(r.items||[]).map(i=>`<tr><td class="q">${i.quantity}×</td><td>${esc(i.product_name)}${i.options_summary?`<small>${esc(i.options_summary)}</small>`:''}</td><td class="a">${xcd(i.line_total_xcd)}</td></tr>`).join('')}${Number(r.discount_xcd)>0?`<tr><td></td><td>${esc(r.discount_label||'Discount')}</td><td class="a">− ${xcd(r.discount_xcd)}</td></tr>`:''}`).join('')}</tbody></table>
+  <div data-i18n-skip>${totalsHtml(s,true)}</div>
+  <p class="tb-paid" data-i18n-skip>Paid with <b>${esc(PAY[x.close_method]||x.close_method||'-')}</b>${x.close_note?' · '+esc(x.close_note):''}</p>
   <div class="bd-btns"><button type="button" class="btn" data-tb="pdf">Download receipt (PDF)</button>${narrow()?'':'<button type="button" class="btn ghost" data-tb="back">Back to tables</button>'}</div>
   <p class="muted"><small>The shop recorded this payment (cash or card at the counter). Carriacou Connect did not take it.</small></p><p class="notice" id="tb-msg" hidden></p></article>`}
 
