@@ -37,7 +37,7 @@ document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&
 const ICON={food:'<path d="M6 40c0-14 10-26 30-30-2 18-14 30-30 30zM6 40 28 18"/>',crafts:'<path d="M24 6a18 18 0 1 0 0 36c4 0 4-5 1-7s-1-7 4-7h6c5 0 7-3 7-7 0-9-8-15-18-15zM15 22h.1M22 15h.1M32 17h.1"/>',fashion:'<path d="M17 6 6 13l5 9 5-3v23h16V19l5 3 5-9-11-7c-1 4-4 6-7 6s-6-2-7-6z"/>',beauty:'<path d="M24 6c3 7 8 10 14 10-4 6-4 12 0 18-6 0-11 3-14 10-3-7-8-10-14-10 4-6 4-12 0-18 6 0 11-3 14-10z"/>',sea:'<path d="M6 30h36l-6 10H12zM24 6v24M24 8l14 20H24M22 12 12 28h10"/>',home:'<path d="M24 42V22M24 28c-8 0-12-6-12-12 8 0 12 5 12 12zM24 24c0-8 5-12 12-12 0 8-4 12-12 12zM14 42h20"/>'};
 const catIcon=id=>`<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[id]||ICON.home}</svg>`;
 const plab=l=>l==='real'?'<span class="plabel real">Real photo</span>':l==='stock'?'<span class="plabel stock">Stock photo – actual item may differ</span>':'';
-const card=p=>`<a class="card" href="product.html?id=${p.id}"><div class="imgw">${img(p)}${p.imageUrl?plab(p.imageLabel||'stock'):''}</div><div class="body"><h3>${esc(p.name)}</h3><div class="muted">${esc(vendor(p.vendorId).name)}</div><div class="price">${xcd(p.price)} XCD</div></div></a>`;
+const card=p=>`<a class="card" href="product.html?id=${p.id}"><div class="imgw">${img(p)}${p.imageUrl?plab(p.imageLabel||'stock'):''}</div><div class="body"><h3><span data-tr="product:${esc(p.id)}:name">${esc(p.name)}</span></h3><div class="muted">${esc(vendor(p.vendorId).name)}</div><div class="price">${xcd(p.price)} XCD</div></div></a>`;
 // ---- pages ----
 const pages={
 home(){
@@ -109,7 +109,7 @@ if(DATA.live&&window.CC.configured&&window.CC.shopGiftCards){(async()=>{try{cons
 async product(){const p=DATA.products.find(x=>x.id===qs.get('id'));if(!p){$('#p').innerHTML='<p>Product not found.</p>';return}
 document.title=p.name+' – Carriacou Connect';const v=vendor(p.vendorId),cat=DATA.categories.find(c=>c.id===p.category)||DATA.categories[0];
 $('#p').innerHTML=`<div class="detail"><div id="gwrap"></div>
-<div class="buy"><h1>${esc(p.name)}</h1><p class="price">${xcd(p.price)} XCD</p><p>${esc(p.description)}</p>
+<div class="buy"><h1 data-tr="product:${esc(p.id)}:name">${esc(p.name)}</h1><p class="price">${xcd(p.price)} XCD</p><p data-tr="product:${esc(p.id)}:description">${esc(p.description)}</p>
 <p class="muted">Category: <a href="browse.html?cat=${cat.id}">${esc(cat.name)}</a><br>Sold by <a href="vendor.html?id=${v.id}">${esc(v.name)}</a> ${tierBadge(v.tier)}</p>
 <label>Qty <input id="qty" type="number" min="1" max="99" value="1" style="width:5rem"></label> <button class="btn" id="add">Add to cart</button><p id="msg" role="status"></p></div></div>`;
 // gallery: real photos (swipe / scroll-snap + thumbnails), else the three placeholder pictures
@@ -159,11 +159,11 @@ const groups={};ids.forEach(i=>{const p=DATA.products.find(x=>x.id===i);(groups[
 lns.forEach(l=>{const p=DATA.products.find(x=>x.id===l.product_id);(groups[p.vendorId]=groups[p.vendorId]||[]).push({line:l,p})});
 let sum=0,count=0;const vids=Object.keys(groups);
 const lrow=({line:l,p})=>{const q=l.qty,u=l.unit!=null?l.unit:null,t=u!=null?u*q:0;sum+=t;count+=q;return `<li class="ci ci-cfg${l.ok===false?' ci-bad':''}"><a class="ci-img" href="product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${img(p,0,'ci-ph')}</a>
- <div class="ci-main"><a class="ci-name" href="product.html?id=${p.id}">${esc(p.name)}</a>${window.CC.optLine({summary:l.summary,note:l.note})}<span class="ci-unit">${u!=null?xcd(u)+' each':'Price worked out at checkout'}</span>${l.ok===false?`<span class="ci-prob" role="status">${esc(l.problem||'These choices are no longer available.')} Tap Edit to fix it.</span>`:''}${window.CC.opts?`<button type="button" class="ci-edit" data-ledit="${esc(l.lid)}">Edit</button>`:''}</div>
+ <div class="ci-main"><a class="ci-name" data-tr="product:${esc(p.id)}:name" href="product.html?id=${p.id}">${esc(p.name)}</a>${window.CC.optLine({summary:l.summary,note:l.note})}<span class="ci-unit">${u!=null?xcd(u)+' each':'Price worked out at checkout'}</span>${l.ok===false?`<span class="ci-prob" role="status">${esc(l.problem||'These choices are no longer available.')} Tap Edit to fix it.</span>`:''}${window.CC.opts?`<button type="button" class="ci-edit" data-ledit="${esc(l.lid)}">Edit</button>`:''}</div>
  <div class="ci-qty" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-ldec="${esc(l.lid)}" aria-label="One less"${q<=1?' disabled':''}>−</button><input type="number" min="1" max="99" value="${q}" data-lid="${esc(l.lid)}" aria-label="Quantity"><button type="button" data-linc="${esc(l.lid)}" aria-label="One more"${q>=99?' disabled':''}>+</button></div>
  <b class="ci-tot">${u!=null?xcd(t):'–'}</b><button type="button" class="ci-rm" data-lrm="${esc(l.lid)}" aria-label="Remove ${esc(p.name)}" title="Remove">✕</button></li>`};
 const row=p=>{if(p&&p.line)return lrow(p);const q=c[p.id],t=p.price*q;sum+=t;count+=q;return `<li class="ci"><a class="ci-img" href="product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${img(p,0,'ci-ph')}</a>
- <div class="ci-main"><a class="ci-name" href="product.html?id=${p.id}">${esc(p.name)}</a><span class="ci-unit">${xcd(p.price)} each</span></div>
+ <div class="ci-main"><a class="ci-name" data-tr="product:${esc(p.id)}:name" href="product.html?id=${p.id}">${esc(p.name)}</a><span class="ci-unit">${xcd(p.price)} each</span></div>
  <div class="ci-qty" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-dec="${p.id}" aria-label="One less"${q<=1?' disabled':''}>−</button><input type="number" min="1" max="99" value="${q}" data-id="${p.id}" aria-label="Quantity"><button type="button" data-inc="${p.id}" aria-label="One more"${q>=99?' disabled':''}>+</button></div>
  <b class="ci-tot">${xcd(t)}</b><button type="button" class="ci-rm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove">✕</button></li>`};
 const body=vids.map((vid,k)=>{const v=vendor(vid);let vs=0;const items=groups[vid].map(p=>{const before=sum;const h=row(p);vs+=sum-before;return h}).join('');
@@ -211,7 +211,7 @@ if(!ids.length&&!lns.length){root.innerHTML='<div class="notice">Your cart is em
 const lines=ids.map(i=>({p:DATA.products.find(x=>x.id===i),q:c[i]})).concat(lns.map(l=>({p:DATA.products.find(x=>x.id===l.product_id),q:l.qty,l})));
 // v1.23: a configured line shows its choices; its price is the server's (checkout_quote), the cached one is only a first guess
 const amt=l=>l.l?(l.l.unit!=null?l.l.unit*l.q:0):l.p.price*l.q;
-const lname=l=>`${l.q} × ${esc(l.p.name)}${l.l?window.CC.optLine({summary:l.l.summary,note:l.l.note}):''}`;
+const lname=l=>`${l.q} × <span data-tr="product:${esc(l.p.id)}:name">${esc(l.p.name)}</span>${l.l?window.CC.optLine({summary:l.l.summary,note:l.l.note}):''}`;
 const byV={};lines.forEach(l=>{(byV[l.p.vendorId]=byV[l.p.vendorId]||[]).push(l)});
 let total=0;
 const summary=Object.entries(byV).map(([vid,ls])=>{const sub=ls.reduce((a,l)=>a+amt(l),0);total+=sub;

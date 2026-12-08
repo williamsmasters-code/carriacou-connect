@@ -1404,3 +1404,25 @@ body.bd-flashing .bd-bar{animation:bdbar .65s ease-in-out 4}@keyframes bdbar{50%
  .tb-acts .btn{flex:1 1 100%}.tb-mcols{display:block}.tb-mcart{position:static;margin-top:.8rem}.tb-menu{max-height:100vh;border-radius:0}.tb-menuw{padding:0}
  .tb-itr{width:100%;justify-content:flex-end}.btn.tb-serve{flex:1 1 auto}
 }
+
+/* v1.34 customer languages: picker (top-right of the header), one-time suggestion, no flash while the dictionary loads */
+html.i18n-wait body{visibility:hidden}
+.lp{position:relative;flex:0 0 auto;z-index:30}
+.lp-btn{display:inline-flex;align-items:center;gap:.45rem;min-height:40px;padding:.3rem .65rem;border-radius:99px;border:1.5px solid #ffffff55;background:#ffffff1a;color:#fff;font:700 .9rem var(--body);cursor:pointer;white-space:nowrap}
+.lp-btn:hover,.lp-btn[aria-expanded=true]{background:#ffffff2e}.lp-btn:focus-visible,.lp-menu button:focus-visible{outline:3px solid var(--sun,#f4b942);outline-offset:2px}
+.lp-flag{display:inline-flex;width:22px;height:15px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px #0003;flex:0 0 auto}.lp-flag svg{width:100%;height:100%;display:block}
+.lp-caret{width:10px;height:6px;fill:none;stroke:currentColor;stroke-width:1.8}
+.lp-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:12rem;margin:0;padding:.35rem;list-style:none;background:#fff;color:var(--ink,#04202c);border-radius:14px;box-shadow:0 18px 40px -12px #04202caa,0 0 0 1px #04202c14}
+.lp-menu button{display:flex;align-items:center;gap:.6rem;width:100%;min-height:44px;padding:.4rem .7rem;border:0;border-radius:10px;background:none;color:inherit;font:600 1rem var(--body);text-align:left;cursor:pointer}
+.lp-menu button:hover,.lp-menu button:focus{background:#04202c0d}.lp-menu button[aria-checked=true]{font-weight:800;background:#17a2a21a}.lp-tick{margin-left:auto;color:#0b7285;font-weight:900}
+.lp-sugg{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;justify-content:center;padding:.6rem .9rem;background:#fff7e6;color:var(--ink,#04202c);border-bottom:1px solid #04202c1a;position:relative;z-index:19}
+.lp-sugg p{margin:0;font-weight:700}.lp-sugg p small{display:block;font-weight:500;color:#4a6670}.lp-sugg .btn{min-height:42px;padding:.45rem 1rem}
+@media (min-width:761px){body.has-lp header .row{padding-right:10rem}body.has-lp header .lp{position:absolute;top:.55rem;right:.9rem}}
+/* phone: the picker stays in the top-right corner. 481-760px: logo, role chip, picker on one row. <=480px: logo + picker on
+   the first row, the role chip starts the second row, the nav below (same header height as before the picker). */
+@media (max-width:760px){body.has-lp header .rolechip{margin-left:auto;margin-right:0}body.has-lp header .lp{order:2}.lp-btn{min-height:38px;padding:.25rem .55rem;font-size:.85rem}
+ body.has-lp header .row>nav{order:4}}
+@media (max-width:480px){body.has-lp header .row>.logo{order:0}body.has-lp header .lp{order:1;margin-left:auto}body.has-lp header .rolechip{order:3;margin-left:0;margin-right:auto}}
+/* longer menu words (Warenkorb, Marktplatz…): the Menu button shows only its icon on small phones; its name stays for screen readers */
+@media (max-width:420px){html:not([lang=en]) .navbtn .nb-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}html:not([lang=en]) .navbtn{padding:.45rem .65rem}html:not([lang=en]) .mktbtn{padding:.4rem .7rem!important;font-size:.88rem}html:not([lang=en]) .cartlink{font-size:.88rem}html:not([lang=en]) header nav{gap:.3rem .55rem}}
+@media (max-width:380px){html:not([lang=en]) .cartlink{font-size:.84rem}html:not([lang=en]) header nav{gap:.25rem .4rem}}
