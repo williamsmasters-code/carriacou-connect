@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.33 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs)
+CARRIACOU CONNECT MARKETPLACE v1.34 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1387,3 +1387,33 @@ v1.33 ORDER BOARD PHASE 2: TABLES AND DINE-IN TABS (local; not pushed or applied
   Not in this release (Phase 3): QR menus at the table, kiosk, customer self-ordering, realtime push for served ticks.
   Service worker VERSION v1.33 (adds tabs.js and orderpdf.js to the shell).
   Tests: test/pgtabs.mjs (90), test/tabs_flow.js + mock_tabs.js (screenshots in screens/v1_33).
+
+v1.34 CUSTOMER LANGUAGES (local; not pushed or applied live until Daniel says so)
+  Customers can use the site in English (default), Español, Français, Português (Brasil), Deutsch or Italiano.
+  Translated: header / nav / footer, home, Marketplace, shop and storefront pages as shoppers see them, product pages,
+  item options and the Pizza Builder, cart, checkout, customer account, My dashboard and order status, rewards / points
+  store, sign in / sign up and the offline page. Stays English: vendor dashboard, Studio, Order Board, Kitchen, Tables,
+  admin, every receipt and PDF, and messages raised by the database (SQL raise texts).
+  Picker: flag + language name (in its own language) in the top-right of the header; opens a menu of the six languages
+  with UK / Spain / France / Brazil / Germany / Italy flags (inline SVG, no external requests). Keyboard: arrows,
+  Home / End, Enter, Escape. The choice is saved on the device (localStorage cc_lang), sets <html lang> and reloads the page.
+  A browser set to one of the five other languages sees a one-time "View this site in Español?" bar; nothing switches by itself.
+  How it works (i18n.js, loaded before cc.js on customer pages only): i18n/<lang>.json are flat key -> text files
+  ({name} placeholders); en.json is the source. The page's English UI strings (text, placeholder, aria-label, title, alt,
+  alert / confirm) are matched against en.json and swapped, including text drawn later (MutationObserver); numbers, EC$
+  amounts and dates must look like numbers / money / dates to match a template. A missing key shows the English.
+  CC_I18N.t(key, vars) is there for new code. EC$ amounts and the AST label stay as they are; dates and month names follow
+  the language. Dictionaries are cached on the device (and precached by the service worker) so a switch is instant offline.
+  Vendor-written text: elements marked data-tr="product:<id>:name|description" ask listing_translations_get for the chosen
+  language and keep the English in data-tr-en; missing or stale translations show the English.
+  SQL: supabase/listing_translations_v1_34.sql (run after order_throttle_split_v1_33.sql; safe to re-run; no data seeded).
+  Table listing_translations (kind, source_id, field, lang, text, source_hash = md5 of the English, translated_by);
+  public read only for visible items (RLS); writes only through listing_translations_save (admin / service role), which
+  refuses rows whose hash no longer matches. listing_translations_todo(lang, limit) lists missing / stale items for a
+  translation job; listing_translations_prune() removes rows for deleted items.
+  Editing the dictionaries: change the master tables (kept outside the repo in /workspace/cconnect/i18nwork/master) and run build_i18n.py (checks columns and placeholders), or
+  edit the JSON directly and run test/i18n_check.mjs. Bump DICT_V in i18n.js and the _v in every JSON when strings change.
+  Service worker VERSION v1.34 (adds i18n.js and the six dictionaries to the shell).
+  Tests: test/i18n_check.mjs (every key in all languages, placeholders kept), test/i18n_flow.js + mock_i18n.js
+  (picker, suggestion, cart / checkout in Spanish, translated product name and English fallback; screenshots in screens/v1_34),
+  test/pgi18n.mjs (table, RLS and RPCs on scratch Postgres).
