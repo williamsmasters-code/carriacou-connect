@@ -322,7 +322,7 @@ function layout(){
  document.querySelectorAll('[data-cc-cardnote]').forEach(e=>e.textContent=cardNote());
  const live=configured;
  const out=live?authLinks():'<a href="login.html">Sign in</a>';
- const msg=live?('Preview v1.35 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
+ const msg=live?('Preview v1.36 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
  if(!document.querySelector('link[data-cc-fonts]')){const l=document.createElement('link');l.rel='stylesheet';l.dataset.ccFonts='1';l.href='https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap';document.head.appendChild(l)}
  const m=document.querySelector('main');if(m)m.id='main';
  const home=document.body.dataset.page==='home';

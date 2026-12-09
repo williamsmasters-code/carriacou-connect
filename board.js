@@ -92,7 +92,7 @@ async function pump(){if(S.busy||!S.q.length)return;S.busy=true;
    await new Promise(res=>{S.retryRes=res;setTimeout(res,wait)});continue}
   S.q.shift();LS.set(qkey(),S.q);if(a.kind==='accept'&&!(r&&r.error))delete S.draft[a.oid];
   if(r&&r.error){toast(a.kind==='unpay'&&missing(r.error.message)?'Undo needs the v1.36 database update (order_payment_tracking_v1_36.sql).':a.kind==='pay'&&missing(r.error.message)?'Payments are not switched on yet (offline_payments.sql has not been run in Supabase).':missing(r.error.message)?'The Order Board needs the v1.32 database update (order_board_v1_32.sql).':(r.error.message||'Something went wrong'),true)}
-  else if(a.kind==='pay')toast('Marked '+(a.num||'')+' paid · '+(METH[a.method]||a.method));
+  else if(a.kind==='pay')toast('Marked '+(a.num||'')+' paid');
   else if(a.kind==='unpay')toast(r.data&&r.data.repeat?'Nothing to undo for '+(a.num||''):'Payment undone for '+(a.num||'')+'. It is Unpaid again.');
   else if(a.kind==='accept')toast('Accepted '+(a.num||'')+(r.data&&r.data.ready_estimate_at?' · ready around '+tm(r.data.ready_estimate_at)+' AST':''));
   else if(a.kind==='decline')toast('Declined '+(a.num||'')+'. The customer has been told why.');
@@ -143,9 +143,9 @@ const payTag=o=>{if(o.status==='cancelled')return '';const p=payState(o),k=p.k==
 const whenTxt=d=>{const t=new Date(d),day=x=>x.toLocaleDateString('en-US',{timeZone:TZ});return (day(t)===day(new Date())?tm(d):dt(d).replace(' AST',''))+' AST'};
 function payPanel(o,can,dis){if(o.status==='cancelled')return '';
  const p=payState(o),rows=(S.pay[o.id]||[]).filter(r=>!r.voided),k=p.k;
- const pill=`<span class="pp pp-${PCLS[k]}">${PTXT[k]}${k==='partial'?' · '+c$(p.due)+' due':k==='unpaid'?' · '+c$(p.due)+' due':''}</span>`;
+ const pill=`<span class="pp pp-${PCLS[k]}"><span>${PTXT[k]}</span>${k==='partial'||k==='unpaid'?` · <b>${c$(p.due)}</b> <span>due</span>`:''}</span>`;
  let body='';
- if(k==='online'||k==='wallet')body=`<p class="muted">${k==='online'?'Paid online by card. Nothing to record here.':'Paid from the CC Pay test wallet. Nothing to record here.'} Refunds are done from the order card in your dashboard.</p>`;
+ if(k==='online'||k==='wallet')body=`<p class="muted">${k==='online'?'Paid online by card. Nothing to record here.':'Paid from the CC Pay test wallet. Nothing to record here.'}</p><p class="muted"><small>Refunds are done from the order card in your dashboard.</small></p>`;
  else if(k==='refunded')body='<p class="muted">This order was refunded.</p>';
  else if(k==='awaiting')body='<p class="muted">The customer has not finished paying by card online yet.</p>';
  else if(p.free)body='<p class="muted">Nothing to pay on this order.</p>';
@@ -153,7 +153,7 @@ function payPanel(o,can,dis){if(o.status==='cancelled')return '';
  const manual=rows.length&&rows.every(r=>['cash','card','bank','other'].includes(r.method));
  if(can&&(k==='unpaid'||k==='partial')){
   body+=`<div class="bd-btns bd-payb">${PAYBTN.map(m=>`<button type="button" class="btn ${m==='cash'?'':'alt '}bd-big" data-pay="${m}"${dis}><span aria-hidden="true">${m==='cash'?'💵':m==='card'?'💳':'🧾'}</span> <span>Paid</span> · <span>${METH[m]}</span></button>`).join('')}</div>
-   <p class="muted"><small>${k==='partial'?'Records the rest, '+c$(p.due)+'. ':''}Tracking only: this records that the customer paid you in person. No money moves in the app.</small></p>`}
+   ${k==='partial'?`<p class="muted"><small>Records the rest, ${c$(p.due)}.</small></p>`:''}<p class="muted"><small>Tracking only: this records that the customer paid you in person. No money moves in the app.</small></p>`}
  if(manual&&can){
   if(S.payRpc&&rows.every(r=>r.can_undo))body+=`<div class="bd-btns"><button type="button" class="btn ghost bd-sm bd-undo" data-unpay="1"${dis}>Undo</button></div>`;
   else if(S.payRpc)body+='<p class="muted"><small>This payment can no longer be undone here. Ask the owner or a sub-admin.</small></p>'}
@@ -173,7 +173,7 @@ function undoDlg(o){const rows=(S.pay[o.id]||[]).filter(r=>!r.voided);const d=do
  d.innerHTML=`<form class="bd-dlg" role="dialog" aria-modal="true" aria-labelledby="bd-undot"><h2 id="bd-undot">Undo this payment?</h2>
   <p><b>${esc(o.order_number||'')}</b> · ${esc(o.contact_name||'Customer')}</p>
   <ul class="bd-pays">${rows.map(r=>`<li><b>${esc(METH[r.method]||r.method)}</b> <span class="bd-pamt">${c$(r.amount_xcd)}</span><span class="bd-pwho"><span>Recorded</span> <time>${esc(whenTxt(r.created_at))}</time>${r.by_name?` <span>by</span> <b data-i18n-skip>${esc(r.by_name)}</b>`:''}</span></li>`).join('')}</ul>
-  <p class="muted">The order goes back to Unpaid. The record stays in the payment history, marked void.${o.consumer_id?' The customer is told the payment record was corrected.':''}</p>
+  <p class="muted"><span>The order goes back to Unpaid. The record stays in the payment history, marked void.</span>${o.consumer_id?' <span>The customer is told the payment record was corrected.</span>':''}</p>
   <div class="bd-btns"><button class="btn bd-big" type="submit" id="bd-undook">Undo payment</button><button class="btn ghost" type="button" id="bd-undox">Back</button></div></form>`;
  document.body.appendChild(d);const close=()=>d.remove();d.querySelector('#bd-undox').onclick=close;d.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  d.addEventListener('click',e=>{if(e.target===d)close()});
