@@ -1339,6 +1339,20 @@ body.bd-flashing .bd-bar{animation:bdbar .65s ease-in-out 4}@keyframes bdbar{50%
 }
 @media print{body.bd-page.kt-printing main>*:not(#kt-dlg){display:none!important}}
 
+/* v1.36 Order Board payment tracking: Unpaid / Part paid / Paid tags, the Payment panel on each ticket, confirm dialogs, Unpaid count */
+.bd-ri{grid-template-columns:auto 1fr auto}
+.bd-rpay{align-self:center;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:99px;padding:.12rem .55rem;white-space:nowrap}
+.pt-unpaid{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}.pt-part{background:#fff1d6;color:#7a4b00;border:1px solid #f4b942}.pt-paid{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.bd-pay{margin:.8rem 0;padding:.8rem .9rem;border-radius:14px;background:#04202c08;border-left:6px solid #7a8e96}
+.bd-pay.pay-unpaid{border-left-color:#dc2626;background:#fef2f2}.bd-pay.pay-part{border-left-color:#f4b942;background:#fffbeb}.bd-pay.pay-paid{border-left-color:#15803d;background:#f0fdf4}
+.bd-payh{display:flex;justify-content:space-between;align-items:center;gap:.4rem .8rem;flex-wrap:wrap}.bd-payh h3{margin:0;font-size:1rem}
+.bd-pay .pp-unpaid{background:#b91c1c}.bd-pay .pp-part{background:#fff1d6;color:#7a4b00}
+.bd-pays{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.3rem}.bd-pays li{display:flex;flex-wrap:wrap;gap:.1rem .6rem;align-items:baseline}.bd-pamt{font-weight:800}.bd-pwho{color:#4a6670;font-size:.92rem}
+.bd-payb{margin:.5rem 0}.bd-payb .btn{flex:1 1 9rem}.bd-undo{min-height:44px}
+.bd-pdl{display:grid;gap:.4rem;margin:.6rem 0}.bd-pdl div{display:flex;justify-content:space-between;gap:1rem;padding:.5rem .7rem;border-radius:10px;background:#04202c0d}.bd-pdl dt{color:#4a6670}.bd-pdl dd{margin:0;font-weight:800}
+.bd-unp{border:0;border-radius:99px;padding:.35rem .85rem;min-height:40px;background:#b91c1c;color:#fff;font:800 .88rem var(--body);cursor:pointer}.bd-unp b{margin:0 .1rem}
+@media (max-width:759px){.bd-btns.bd-payb .btn{flex:1 1 30%;min-width:0;padding-left:.4rem;padding-right:.4rem}}
+
 /* v1.32.1 Open Order Board entry points: dashboard, studio, storefront editor, owner public bar */
 .ob-entry{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem 1rem;margin:.8rem 0 1rem;padding:.9rem 1.05rem;border-radius:16px;background:var(--abyss,#04202c);color:#fff;box-shadow:0 10px 24px -14px #04202ccc}
 .ob-entry .ob-copy{flex:1 1 12rem;min-width:0}
