@@ -1351,7 +1351,7 @@ body.bd-flashing .bd-bar{animation:bdbar .65s ease-in-out 4}@keyframes bdbar{50%
 .bd-payb{margin:.5rem 0}.bd-payb .btn{flex:1 1 9rem}.bd-undo{min-height:44px}
 .bd-pdl{display:grid;gap:.4rem;margin:.6rem 0}.bd-pdl div{display:flex;justify-content:space-between;gap:1rem;padding:.5rem .7rem;border-radius:10px;background:#04202c0d}.bd-pdl dt{color:#4a6670}.bd-pdl dd{margin:0;font-weight:800}
 .bd-unp{border:0;border-radius:99px;padding:.35rem .85rem;min-height:40px;background:#b91c1c;color:#fff;font:800 .88rem var(--body);cursor:pointer}.bd-unp b{margin:0 .1rem}
-@media (max-width:759px){.bd-btns.bd-payb .btn{flex:1 1 30%;min-width:0;padding-left:.4rem;padding-right:.4rem}}
+.bd-payb .btn{white-space:normal;text-align:center}
 
 /* v1.32.1 Open Order Board entry points: dashboard, studio, storefront editor, owner public bar */
 .ob-entry{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem 1rem;margin:.8rem 0 1rem;padding:.9rem 1.05rem;border-radius:16px;background:var(--abyss,#04202c);color:#fff;box-shadow:0 10px 24px -14px #04202ccc}

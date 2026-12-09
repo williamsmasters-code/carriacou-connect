@@ -381,7 +381,7 @@
 "v.580e61d6": "Este pago ya no se puede deshacer aquí. Pídeselo al propietario o a un subadministrador.",
 "v.66a99cb4": "Las comandas de mesa también se pueden pagar juntas, en una sola cuenta, en la vista Mesas.",
 "v.381812ed": "Esto solo registra que te pagaron en persona. En la aplicación no se mueve dinero. Puedes deshacerlo desde este pedido.",
-"v.3b72f3bb": "El pedido vuelve a No pagado. El registro queda en el historial de pagos, marcado como anulado.",
+"v.3b72f3bb": "El pedido vuelve a Sin pagar. El registro queda en el historial de pagos, marcado como anulado.",
 "v.a9532a73": "Se le avisa al cliente que el registro del pago fue corregido.",
 "v.06b771e4": "{a} marcado como pagado",
 "v.629b6ad8": "Pago deshecho para {a}. Vuelve a estar sin pagar.",
