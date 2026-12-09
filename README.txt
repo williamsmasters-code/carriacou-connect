@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.35 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
+CARRIACOU CONNECT MARKETPLACE v1.36 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1456,3 +1456,31 @@ v1.35 VENDOR SPANISH (local; not pushed until Daniel says so)
   Tests (outside the repo, /workspace/cconnect/test): test/vendor_i18n_flow.js (picker offers only en and es on vendor pages,
   fr/pt/de/it fallback, admin stays English), test/vendor_es_flow.js (Spanish content on dashboard, Studio tabs, Order Board,
   Tables and tabs; receipt, receipt PDF and printed kitchen tickets stay English; layout at 390, 1024 and 1280).
+
+v1.36 ORDER BOARD PAYMENT TRACKING (local; not pushed or applied live until Daniel says so)
+  Daniel (pt196u): "The Order Board should also have the buttons for tracking payment of the orders, not just ready and picked up."
+  Every ticket on the Order Board now shows Unpaid, Part paid or Paid, and has a Payment panel under the Ready / Collected buttons.
+  Tracking only: it records money the customer paid in person (cash, card at the counter, or other). No money moves in the app.
+  What was already there (nothing was rebuilt): orders.offline_status / amount_paid_xcd / offline_paid_at and the append-only
+  order_payments ledger (offline_payments.sql, v1.13), vendor_record_payment, vendor_void_payment, and orders.payment_status for
+  orders paid online by card (or the retired test wallet). The dashboard order cards already had "Paid in full / Paid partially".
+  Board buttons: Paid · Cash, Paid · Card, Paid · Other. Each asks "Mark as paid?" first (amount and method shown). Marking records
+  the whole balance through vendor_record_payment (after a part payment made on the dashboard it records only the rest). The ledger
+  keeps who (recorded_by) and when (created_at); the board shows "Recorded 9:21 PM AST by Sam Staff".
+  Undo: one button on a Paid ticket, with a confirm step. It voids the cash / card / other rows of that order (the rows stay in the
+  history, marked void with who and when; the order is Unpaid again; the customer, if any, is told the record was corrected).
+  Owner and sub-admin: any time. Staff: only within 15 minutes of recording. Never for orders paid online by card or the old test
+  wallet (those are refunded from the dashboard), and never once the table tab of a dine-in ticket is closed.
+  Orders already paid online or with the old test wallet show Paid by themselves, with no buttons. The payment buttons are never
+  shown for them and the server refuses a second payment (no double counting, no wallet or transaction change).
+  Unpaid filter chip (open and Done orders that still owe money) and an "Unpaid n · EC$x" button in the top bar that opens it.
+  Dine-in tickets have the same panel; a ticket paid here lowers the table tab balance, and the Tables view still takes a whole bill.
+  Receipts, PDFs and printed kitchen tickets stay English. Vendor Spanish: Pagado, Sin pagar, Pago parcial, Efectivo, Tarjeta,
+  Otro, Deshacer (vendor dictionaries 3,191 keys, built from i18nwork/vmaster/g4_paytrack.psv).
+  SQL (new, run after offline_payments.sql, order_pay_requests.sql and tables_tabs_v1_33.sql): supabase/order_payment_tracking_v1_36.sql
+  (idempotent; two functions, no new columns): vendor_board_payments(vendor, orders[]) (who, when, can_undo) and
+  vendor_board_undo_payment(order). Both SECURITY DEFINER, checked with vendor_perm on the order's own shop, authenticated only.
+  Without it the board still marks paid and shows the history; Undo is hidden and the board says it needs the v1.36 update.
+  Service worker VERSION v1.36. Banner and footer v1.36. Dictionary _v / DICT_V 1.36.0.
+  Tests (outside the repo, /workspace/cconnect/test): pgpaytrack.mjs (scratch Postgres), board_pay_flow.js (browser, English and Spanish,
+  tablet and phone; screens in /workspace/cconnect/screens/v1_36).
