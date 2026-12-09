@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.36 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
+CARRIACOU CONNECT MARKETPLACE v1.36.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1484,3 +1484,23 @@ v1.36 ORDER BOARD PAYMENT TRACKING (local; not pushed or applied live until Dani
   Service worker VERSION v1.36. Banner and footer v1.36. Dictionary _v / DICT_V 1.36.0.
   Tests (outside the repo, /workspace/cconnect/test): pgpaytrack.mjs (scratch Postgres), board_pay_flow.js (browser, English and Spanish,
   tablet and phone; screens in /workspace/cconnect/screens/v1_36).
+
+v1.36.1 PIZZA SECTION ORDER + BUILDER PIZZA GRAPHIC (local only; not pushed)
+  Daniel (pt197u): "Lets make the minor change of the order of areas of customization for pizzas. First should be size, then crust,
+  then cheese, then sauce, then toppings." Added scope: spread the toppings on the builder's drawn pizza evenly instead of in the centre.
+  Section order: the stored option-group link positions decide it (live read-only check: "Custom Pizza" is stored as Cheese, Crust,
+  Sauce, Size, Toppings). Instead of changing the database, a fixed rank sorts on the client: Size, Crust, Cheese, Sauce, Toppings,
+  then any other group in its stored order (cc.js PZ_RANK, pzSortGroups, pzSortSel, pzSortSummary; English and Spanish group names).
+  Applied in the customer Pizza Builder steps, the options dialog, the vendor Item options checklist and Studio Pizza Builder setup,
+  and in the cart, order, receipt / PDF and kitchen-ticket summaries (saved order text is re-ordered when shown; nothing stored changes).
+  No SQL and no migration. Prices are unchanged (the free-pick rule counts per group).
+  Builder pizza graphic: toppings are placed on a sunflower (Fibonacci) spiral with sqrt radius, a little jitter and random rotation,
+  all inside the crust, out to about 88% of the sauce radius. The randomness is seeded from the chosen toppings, halves and size, so the
+  same pizza always looks the same. Pieces are pushed apart so they do not overlap, and they stay off the centre line of a half.
+  Several toppings are dealt round-robin into one spiral so each covers the whole pie. Left / right toppings stay in their own half.
+  Pieces per topping grow with the pizza size, and a topping called Extra or Double gets 1.6 times as many. Sauce and cheese stay
+  discs under the toppings (unchanged). The dashed Left / Right line and labels are still always shown.
+  Service worker VERSION v1.36.1. Banner and footer v1.36.1. Dictionary _v / DICT_V 1.36.1.
+  Tests (outside the repo, /workspace/cconnect/test): pizza_order_flow.js (stored live order forced in the mock, builder steps and legend,
+  summaries, kitchen ticket, topping spread / overlap / halves / stability), pizzeria_flow.js, cart_flow.js, options_flow.js,
+  tabs_flow.js, vendor_es_flow.js, i18n_check.mjs. Screens in /workspace/cconnect/screens/v1_36_1/.

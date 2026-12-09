@@ -87,7 +87,7 @@ function drawPizza(P,pick){
   const all=own.flat();
   pzRelax(all,Rm,rp,half);
   list.forEach((x,k)=>own[k].forEach(([px,py])=>{const a=(rng()*360).toFixed(0);
-   dots+=`<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${(rp*1.08).toFixed(1)}" ry="${(rp*0.9).toFixed(1)}" transform="rotate(${a} ${px.toFixed(1)} ${py.toFixed(1)})" fill="${x.c}" stroke="#0003" stroke-width="1"/>`}))});
+   dots+=`<ellipse data-half="${half}" data-top="${esc(x.nm)}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${(rp*1.08).toFixed(1)}" ry="${(rp*0.9).toFixed(1)}" transform="rotate(${a} ${px.toFixed(1)} ${py.toFixed(1)})" fill="${x.c}" stroke="#0003" stroke-width="1"/>`}))});
  return `<svg class="pz-svg" viewBox="-100 -100 200 214" role="img" aria-label="Your pizza${crust?', '+esc(crust)+' crust':''}">
   <circle r="${R}" fill="#e9b872" stroke="#b9823f" stroke-width="2"/>
   <circle r="${sauceR}" fill="${sauceCol(sauce)}"/>
