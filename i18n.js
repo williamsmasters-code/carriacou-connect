@@ -11,7 +11,7 @@
 // [translate=no] are left alone. Admin and every receipt/PDF stay English.
 (function(){
 'use strict';
-const DICT_V='1.36.0';
+const DICT_V='1.36.1';
 const LANGS=[
  {c:'en',n:'English',loc:'en-GB',f:'gb'},{c:'es',n:'Español',loc:'es-ES',f:'es'},{c:'fr',n:'Français',loc:'fr-FR',f:'fr'},
  {c:'pt',n:'Português',loc:'pt-BR',f:'br'},{c:'de',n:'Deutsch',loc:'de-DE',f:'de'},{c:'it',n:'Italiano',loc:'it-IT',f:'it'}];

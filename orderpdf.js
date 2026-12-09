@@ -109,7 +109,7 @@ async function buildOrder(o,ex){
  P.h2('Items');
  const items=o.order_items||[];
  // v1.23: chosen options (Left / Right halves included) and special instructions print under the item name
- const rows=items.map(i=>[i.product_name+(i.options_summary?'\n'+String(i.options_summary).split(' · ').join('\n'):'')+(i.line_note?'\nNote: '+i.line_note:''),String(i.quantity),money(i.unit_price_xcd),money(i.line_total_xcd!=null?i.line_total_xcd:Number(i.unit_price_xcd)*Number(i.quantity))]);
+ const rows=items.map(i=>[i.product_name+(i.options_summary?'\n'+String(CC.pzSortSummary?CC.pzSortSummary(i.options_summary):i.options_summary).split(' · ').join('\n'):'')+(i.line_note?'\nNote: '+i.line_note:''),String(i.quantity),money(i.unit_price_xcd),money(i.line_total_xcd!=null?i.line_total_xcd:Number(i.unit_price_xcd)*Number(i.quantity))]);
  if(!rows.length)rows.push(['(no items)','','','']);
  table(P,[{t:'Item',w:.5},{t:'Qty',w:.1,align:'right'},{t:'Unit price',w:.2,align:'right'},{t:'Line total',w:.2,align:'right'}],rows);
  // totals
@@ -154,7 +154,7 @@ async function buildTab(T,ex){
  const rows=[];
  (T.rounds||[]).filter(r=>r.status!=='cancelled').forEach(r=>{
   rows.push({bold:true,cells:['Round '+r.round_no+' - '+(r.order_number||'')+' - '+dt(r.created_at),'','','']});
-  (r.items||[]).forEach(i=>rows.push({cells:[i.product_name+(i.options_summary?'\n'+String(i.options_summary).split(' · ').join('\n'):'')+(i.line_note?'\nNote: '+i.line_note:''),String(i.quantity),money(i.unit_price_xcd),money(i.line_total_xcd!=null?i.line_total_xcd:Number(i.unit_price_xcd)*Number(i.quantity))]}));
+  (r.items||[]).forEach(i=>rows.push({cells:[i.product_name+(i.options_summary?'\n'+String(CC.pzSortSummary?CC.pzSortSummary(i.options_summary):i.options_summary).split(' · ').join('\n'):'')+(i.line_note?'\nNote: '+i.line_note:''),String(i.quantity),money(i.unit_price_xcd),money(i.line_total_xcd!=null?i.line_total_xcd:Number(i.unit_price_xcd)*Number(i.quantity))]}));
   if(Number(r.discount_xcd)>0)rows.push({cells:['  '+(r.discount_label||'Discount'),'','','- '+money(r.discount_xcd)]})});
  P.h2('Items');
  const tr=rows.map(r=>{const a=r.cells.slice();if(r.bold)a.bold=true;return a});

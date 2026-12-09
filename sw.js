@@ -1,8 +1,8 @@
-// Carriacou Connect service worker (v1.36). Versioned: change VERSION to roll out an update (old caches are deleted on activate).
+// Carriacou Connect service worker (v1.36.1). Versioned: change VERSION to roll out an update (old caches are deleted on activate).
 // Caches ONLY the app shell (same-origin HTML/CSS/JS/icons listed below) and an offline page.
 // NEVER caches Supabase, API, auth, realtime, storage or any other cross-origin response, and never any non-GET request:
 // those requests are not intercepted at all, so the browser talks to Supabase directly and live data and sessions stay fresh.
-const VERSION='v1.36';
+const VERSION='v1.36.1';
 const C='cc-shell-'+VERSION,OFF='./offline.html';
 const SHELL=['./','./index.html','./offline.html','./style.css','./i18n.js','./i18n/en.json','./i18n/es.json','./i18n/fr.json','./i18n/pt.json','./i18n/de.json','./i18n/it.json','./i18n/vendor_en.json','./i18n/vendor_es.json','./cc.js','./app.js','./options.js','./pizza.js','./restaurant.js','./foodstore.js','./building.js','./automotive.js','./board.html','./board.js','./tabs.js','./kitchen.js','./orderpdf.js','./vendor/sbclient-2.120.0.umd.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/favicon-32.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));self.skipWaiting()});

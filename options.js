@@ -42,6 +42,7 @@ async function open(o){
  let r;try{r=await sb.rpc('product_options',{p_product:o.productId})}catch(e){r={error:e}}
  if(r.error||!r.data){d.querySelector('.optin').innerHTML='<div class="notice err">'+esc(notOn(r.error&&r.error.message)?'Item options are not switched on yet.':((r.error&&r.error.message)||'Could not load the choices.'))+'</div><p><button type="button" class="btn ghost" data-x>Close</button></p>';d.querySelector('[data-x]').onclick=close;return}
  const P=r.data,locked=P.preset_mode==='locked',edit=!!o.line;
+ if(P.template==='pizzeria'&&C.pzSortGroups)P.groups=C.pzSortGroups(P.groups); // v1.36.1 Size, Crust, Cheese, Sauce, Toppings
  const start=edit?(o.line.selections||P.defaults||[]):(P.defaults||[]);
  const pick={};P.groups.forEach(g=>pick[g.id]=[]);
  const gOf={};P.groups.forEach(g=>g.options.forEach(x=>gOf[x.id]=g));

@@ -392,6 +392,7 @@
 "v.f4839952": "This table tab is closed, so its payments are locked.",
 "v.f6c62b94": "Staff can undo a payment for 15 minutes after recording it. Ask the owner or a sub-admin.",
 "v.86709ba2": "Undone from the Order Board",
+"v.1e1d2240": "Tick the groups this item uses. Customers always see the pizza sections as Size, Crust, Cheese, Sauce, Toppings, then any other group.",
 "v.3e757483": "for {a}",
 "v.d12f8a0c": "· Delivery",
 "v.4ce3bd98": "(round",

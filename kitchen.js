@@ -9,7 +9,7 @@ const OPEN=['placed','confirmed'];
 // v1.27 Restaurant: catering orders (scheduled for a date) get their own group, soonest first
 const dt=d=>d?new Date(d).toLocaleString('en-US',{timeZone:'America/Grenada',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' AST':'';
 // split one order line's saved choices into the plain list and the pizza halves
-function split(it){const sel=Array.isArray(it.selections)?it.selections:[];const top=[],W=[],L=[],R=[];
+function split(it){const sel=C.pzSortSel&&Array.isArray(it.selections)?C.pzSortSel(it.selections):(Array.isArray(it.selections)?it.selections:[]);const top=[],W=[],L=[],R=[];
  sel.forEach(s=>{const n=s.option||s.name||'';if(!n)return;
   if(s.placement==='left')L.push(n);else if(s.placement==='right')R.push(n);
   else if(sel.some(x=>x.group_id===s.group_id&&(x.placement==='left'||x.placement==='right')))W.push(n);
@@ -17,7 +17,7 @@ function split(it){const sel=Array.isArray(it.selections)?it.selections:[];const
  return {top,W,L,R,has:L.length||R.length}}
 function itemHtml(it){const x=split(it);const plain=!Array.isArray(it.selections)&&it.options_summary;
  return `<li class="kt-it"><div class="kt-q">${it.quantity}×</div><div><b>${esc(it.product_name)}</b>
-  ${x.top.length?`<ul class="kt-opts">${x.top.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:plain?`<div class="kt-opts">${esc(it.options_summary)}</div>`:''}
+  ${x.top.length?`<ul class="kt-opts">${x.top.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:plain?`<div class="kt-opts">${esc(C.pzSortSummary?C.pzSortSummary(it.options_summary):it.options_summary)}</div>`:''}
   ${x.has?`<div class="kt-halves">${x.W.length?`<div><span>Whole</span>${x.W.map(esc).join(', ')}</div>`:''}<div class="kt-l"><span>Left half</span>${x.L.map(esc).join(', ')||'—'}</div><div class="kt-r"><span>Right half</span>${x.R.map(esc).join(', ')||'—'}</div></div>`:''}
   ${it.line_note?`<div class="kt-note">Note: ${esc(it.line_note)}</div>`:''}</div></li>`}
 function ticket(o){const st=(C.SLABEL&&C.SLABEL[o.status])||o.status;

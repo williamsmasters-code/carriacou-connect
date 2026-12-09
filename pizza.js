@@ -27,10 +27,34 @@ const fits=P=>P&&P.template==='pizzeria'&&P.preset_mode!=='locked'&&(P.groups||[
 const PAL=['#b3261e','#e07a1f','#3d7a2a','#6b3f1d','#2f2f2f','#c9a227','#8e3b8e','#1f6f8b','#d94f70','#557a00','#a0522d','#4a4a8a'];
 const col=s=>{let h=0;for(const c of String(s))h=(h*33+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 const sauceCol=n=>/bbq|barbe/i.test(n||'')?'#7a3b12':/white|garlic|alfredo|cream/i.test(n||'')?'#f3e6c4':/pesto|green/i.test(n||'')?'#5e8c31':'#c8412b';
-// spots for one topping on one half (deterministic, spread out)
-function spots(name,half,k,r){const out=[];let h=0;for(const c of String(name))h=(h*131+c.charCodeAt(0))>>>0;
- const n=6;for(let i=0;i<n;i++){const a=((h%360)+i*(360/n)+k*23)*Math.PI/180,rr=r*(0.25+((h>>(i%16))%60)/100*0.95);
-  let x=Math.cos(a)*rr,y=Math.sin(a)*rr;if(half==='left')x=-Math.abs(x)-3;if(half==='right')x=Math.abs(x)+3;out.push([x,y])}return out}
+// v1.36.1 topping placement: pieces are spread evenly over the whole area inside the crust (a sunflower / Fibonacci spiral, radius by sqrt),
+// with a little seeded jitter and a random rotation, so they do not pile up in the middle. One shared spiral for all toppings, handed out
+// round-robin, so every topping covers the whole pizza instead of its own ring. Half toppings use a spiral inside their own half.
+// Everything is seeded from the pizza itself (size, toppings, placements), so the same pizza always looks the same and never reshuffles on re-render.
+function pzHash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function pzRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+const PZ_GOLD=Math.PI*(3-Math.sqrt(5));
+// n points of a sunflower spiral inside the disc of radius Rm, optionally only the left (x<0) or right (x>0) half. Returns centres.
+function pzSpiral(n,Rm,half,rng){const out=[];if(n<=0)return out;
+ const rot=rng()*Math.PI*2,jr=Rm*0.035;
+ for(let i=0;i<n;i++){
+  const f=(i+0.5)/n;let x,y;
+  if(half==='left'||half==='right'){ // half disc, area-uniform: angle spread over the half by the golden step
+   const rr=Rm*Math.sqrt(f),a=-Math.PI/2+Math.PI*((i*0.6180339887+rot/(Math.PI*2))%1);
+   x=Math.cos(a)*rr;y=Math.sin(a)*rr;x=half==='left'?-Math.abs(x):Math.abs(x);
+  }else{const rr=Rm*Math.sqrt(f),a=i*PZ_GOLD+rot;x=Math.cos(a)*rr;y=Math.sin(a)*rr}
+  x+=(rng()-0.5)*2*jr;y+=(rng()-0.5)*2*jr;
+  out.push([x,y])}
+ return out}
+// push points apart (and away from the crust edge and the centre line of a half) so pieces do not overlap
+function pzRelax(pts,Rm,rp,half){const gap=rp*2+1.2;
+ for(let it=0;it<60;it++){let moved=false;
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){let dx=pts[j][0]-pts[i][0],dy=pts[j][1]-pts[i][1],d=Math.hypot(dx,dy);
+   if(d<gap){if(d<0.01){dx=0.7;dy=0.7;d=1}const push=(gap-d)/2;const ux=dx/d,uy=dy/d;pts[i][0]-=ux*push;pts[i][1]-=uy*push;pts[j][0]+=ux*push;pts[j][1]+=uy*push;moved=true}}
+  for(const p of pts){const d=Math.hypot(p[0],p[1]);if(d>Rm){p[0]*=Rm/d;p[1]*=Rm/d;moved=true}
+   if(half==='left'&&p[0]>-rp-1.5){p[0]=-rp-1.5;moved=true}if(half==='right'&&p[0]<rp+1.5){p[0]=rp+1.5;moved=true}}
+  if(!moved)break}
+ return pts}
 function drawPizza(P,pick){
  const sizeG=P.groups.find(g=>g.is_size),sizes=sizeG?sizeG.options:[],cur=sizeG&&pick[sizeG.id][0]?sizes.findIndex(x=>x.id===pick[sizeG.id][0].option_id):-1;
  const R=cur<0?78:Math.round(62+(cur/(Math.max(1,sizes.length-1)))*30);
@@ -39,12 +63,35 @@ function drawPizza(P,pick){
  const cheeseG=P.groups.find(g=>/cheese/i.test(g.name)),cheese=cheeseG?pick[cheeseG.id].length>0:true;
  const crustG=P.groups.find(g=>/crust|base|dough/i.test(g.name)),crust=crustG&&pick[crustG.id][0]?name(pick[crustG.id][0].option_id):'';
  const cw=/thick|stuffed|pan|deep/i.test(crust)?11:/thin/i.test(crust)?5:8;
- let dots='',k=0;P.groups.filter(g=>g.allow_half||(!g.is_size&&g!==sauceG&&g!==cheeseG&&g!==crustG&&g.max_picks>1)).forEach(g=>pick[g.id].forEach(s=>{const nm=name(s.option_id),c=col(nm);
-  spots(nm,s.placement,k++,R-cw-8).forEach(([x,y])=>{dots+=`<circle cx="${(x).toFixed(1)}" cy="${(y).toFixed(1)}" r="5.2" fill="${c}" stroke="#0003" stroke-width="1"/>`})}));
+ const sauceR=R-cw;                       // the sauce (and cheese) disc inside the crust
+ const sizeIdx=cur<0?1:cur,nSizes=Math.max(1,sizes.length);
+ // pieces per topping: grows with the pizza size; a topping called "extra" or "double" gets more
+ const base=Math.round(7+5*(nSizes>1?sizeIdx/(nSizes-1):0.5));
+ const items=[];
+ P.groups.filter(g=>g.allow_half||(!g.is_size&&g!==sauceG&&g!==cheeseG&&g!==crustG&&g.max_picks>1)).forEach(g=>pick[g.id].forEach(s=>{const nm=name(s.option_id);
+  items.push({nm,c:col(nm),half:s.placement==='left'||s.placement==='right'?s.placement:'whole',n:Math.round(base*(/extra|double/i.test(nm)?1.6:1))})}));
+ const rp=Math.max(3.6,Math.min(5.6,sauceR/15));
+ const seed=pzHash(items.map(x=>x.nm+':'+x.half).join('|')+'|'+R+'|'+cw);
+ const rng=pzRng(seed);
+ let dots='';
+ ['whole','left','right'].forEach(half=>{
+  const list=items.filter(x=>x.half===half);if(!list.length)return;
+  const Rm=sauceR*0.88-rp;                // centres stay within ~88% of the sauce radius, and the piece itself stays off the crust
+  // one spiral holding every piece of this area; hand the slots out round-robin so each topping is spread over the whole area
+  const total=list.reduce((a,x)=>a+x.n,0);
+  const slots=pzSpiral(total,Rm,half,rng);
+  const own=list.map(()=>[]);
+  // interleave: deal slots in order, rotating which topping starts, so neighbours differ
+  for(let i=0;i<total;i++){ // find next topping that still needs pieces, cycling
+   for(let t=0;t<list.length;t++){const k=(i+t)%list.length;if(own[k].length<list[k].n){own[k].push(slots[i]);break}}}
+  const all=own.flat();
+  pzRelax(all,Rm,rp,half);
+  list.forEach((x,k)=>own[k].forEach(([px,py])=>{const a=(rng()*360).toFixed(0);
+   dots+=`<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${(rp*1.08).toFixed(1)}" ry="${(rp*0.9).toFixed(1)}" transform="rotate(${a} ${px.toFixed(1)} ${py.toFixed(1)})" fill="${x.c}" stroke="#0003" stroke-width="1"/>`}))});
  return `<svg class="pz-svg" viewBox="-100 -100 200 214" role="img" aria-label="Your pizza${crust?', '+esc(crust)+' crust':''}">
   <circle r="${R}" fill="#e9b872" stroke="#b9823f" stroke-width="2"/>
-  <circle r="${R-cw}" fill="${sauceCol(sauce)}"/>
-  ${cheese?`<circle r="${R-cw-3}" fill="#f7dc8a" opacity=".85"/>`:''}
+  <circle r="${sauceR}" fill="${sauceCol(sauce)}"/>
+  ${cheese?`<circle r="${sauceR-3}" fill="#f7dc8a" opacity=".85"/>`:''}
   ${dots}
   <line x1="0" y1="${-R-6}" x2="0" y2="${R+6}" stroke="#04202c" stroke-width="1.4" stroke-dasharray="4 4" opacity=".55"/>
   <text x="${-R/2}" y="${R+16}" text-anchor="middle" font-size="10" fill="#04202c">Left</text><text x="${R/2}" y="${R+16}" text-anchor="middle" font-size="10" fill="#04202c">Right</text></svg>`}
@@ -122,7 +169,7 @@ async function build(o,P,sb){
    close();if(o.onDone)o.onDone({qty,summary:last.summary,edit})}};
  draw();price();return d}
 async function open(o){const sb=await C.client();if(!sb)return;let r;try{r=await sb.rpc('pizza_builder',{p_product:o.productId})}catch(e){r={error:e}}
- if(r&&!r.error&&fits(r.data))return build(o,r.data,sb);
+ if(r&&!r.error&&fits(r.data)){if(C.pzSortGroups)r.data.groups=C.pzSortGroups(r.data.groups);return build(o,r.data,sb)} // v1.36.1 steps: Size, Crust, Cheese, Sauce, Toppings
  return C.opts&&C.opts._open0?C.opts._open0(o):null}
 if(C.opts&&!C.opts._open0){C.opts._open0=C.opts.open;C.opts.open=open}
 C.pizza={open,fits,drawPizza,HALF_NOTE,halfNote};

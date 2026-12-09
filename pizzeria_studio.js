@@ -35,7 +35,7 @@ async function mount(el,o){
  const bases=()=>S.products.filter(p=>p.has_options&&p.preset_mode==='none'&&p.active);
  const presets=()=>S.products.filter(p=>p.preset_mode!=='none');
  const starterHtml=()=>`<details class="pz-sec" ${hasBuilder()?'':'open'}><summary><b>Pizza Builder setup</b> ${hasBuilder()?'<span class="sfs-pill ok">Ready</span>':'<span class="sfs-pill wait">Not set up</span>'}</summary>
-  <p>Start with a ready-made set of groups: <b>Size</b> (Small, Medium, Large), <b>Crust</b>, <b>Sauce</b>, <b>Cheese</b> and <b>Toppings</b> (whole or half-and-half, a price for each size). Then edit, rename or archive them in Item options below. Groups you already have (same name) are kept as they are.</p>
+  <p>Start with a ready-made set of groups: <b>Size</b> (Small, Medium, Large), <b>Crust</b>, <b>Cheese</b>, <b>Sauce</b> and <b>Toppings</b> (whole or half-and-half, a price for each size). Then edit, rename or archive them in Item options below. Groups you already have (same name) are kept as they are.</p>
   ${ed(S)?`<form id="pz-start" class="pz-row"><label>Base price of the pizza (EC$)<input id="pz-base" type="number" min="0" max="10000" step="0.01" value="20" inputmode="decimal"></label>
    <label class="chk"><input type="checkbox" id="pz-mk" checked> Also add a "Build your own pizza" item in a Pizzas section (one product on your plan; option groups never count)</label>
    <button class="btn" type="submit">${hasBuilder()?'Add any missing pizza groups':'Set up the Pizza Builder'}</button></form>`:'<p class="muted">Only the shop owner or a sub-admin can change this, while the template is live.</p>'}</details>`;
@@ -132,7 +132,7 @@ async function mount(el,o){
   if(was.length)el.querySelectorAll('details.pz-sec').forEach((x,i)=>{if(was[i])x.open=true});
   msg=null;wire()};
  const priceDefaults=async()=>{if(!pEd)return;const my=++seq;const r=await sb.rpc('price_configured_item',{p_product:pEd.base,p_selections:pEd.sel,p_note:null});if(my!==seq)return;last=r.error?{ok:false,error:r.error.message}:r.data;const f=el.querySelector('.pz-from');if(f){const byo=last.ok?(last.regular_unit_price_xcd!=null?last.regular_unit_price_xcd:last.unit_price_xcd):null;const custom=pEd&&pEd.price!==''&&pEd.price!=null?Number(pEd.price):null;f.innerHTML=last.ok?`From price (worked out by the server): <b>${xcd(byo)}</b>${custom!=null&&!Number.isNaN(custom)&&custom<Number(byo)?` · saving ${xcd(Number(byo)-custom)}`:''}<br><small>${esc(last.summary||'')}</small>`:`<span class="opterr">${esc(last.error)}</span>`}};
- const loadBase=async()=>{pData=null;const r=await sb.rpc('product_options',{p_product:pEd.base});pData=r.error?null:r.data;
+ const loadBase=async()=>{pData=null;const r=await sb.rpc('product_options',{p_product:pEd.base});pData=r.error?null:r.data;if(pData&&C.pzSortGroups)pData.groups=C.pzSortGroups(pData.groups); // v1.36.1 Size, Crust, Cheese, Sauce, Toppings
   if(pData&&!pEd.sel.length)pData.groups.forEach(g=>{const inc=g.options.filter(o=>o.included);
    if(g.max_picks===1&&(g.required||inc.length)&&!g.is_size){const x=inc[0]||g.options[0];if(x)pEd.sel.push({option_id:x.id,placement:'whole'})}
    else if(g.max_picks>1&&g.free_rule==='included')inc.slice(0,g.max_picks).forEach(x=>pEd.sel.push({option_id:x.id,placement:'whole'}))});

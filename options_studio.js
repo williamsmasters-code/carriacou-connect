@@ -39,13 +39,14 @@ async function mount(el,o){
    <p class="muted"><small>Removed options are archived, not deleted: past orders keep their names and prices.</small></p>
    <p><button type="button" class="btn ghost" id="ops-oadd">Add option</button></p>
    <p><button type="submit" class="btn">Save group</button> <button type="button" class="btn ghost" id="ops-cancel">Cancel</button></p></form>`};
- const prodHtml=()=>{const P=S.products.find(p=>p.id===prodId);if(!P)return '';const f=prodForm,act=S.groups.filter(g=>g.active);
+ const prodHtml=()=>{const P=S.products.find(p=>p.id===prodId);if(!P)return '';const f=prodForm;let act=S.groups.filter(g=>g.active);
   const used=f.groups.map(x=>act.find(g=>g.id===x.group_id)).filter(Boolean);
+  const pz=S.template_live==='pizzeria'&&!!C.pzSortGroups;if(pz)act=C.pzSortGroups(act); // v1.36.1 show the pizza sections in the order customers see them
   return `<div class="sfs-box ops-prod" id="ops-prod"><h4>${esc(P.name)} <small class="muted">${xcd(P.price_xcd)} base price</small></h4>
-   <p class="muted">Tick the groups this item uses, in the order customers see them.</p>
+   <p class="muted">${pz?'Tick the groups this item uses. Customers always see the pizza sections as Size, Crust, Cheese, Sauce, Toppings, then any other group.':'Tick the groups this item uses, in the order customers see them.'}</p>
    <ul class="ops-links">${act.map(g=>{const li=f.groups.find(x=>x.group_id===g.id);return `<li><label class="chk"><input type="checkbox" data-lg="${esc(g.id)}"${li?' checked':''}> <b>${esc(g.name)}</b> <small class="muted">${esc(ruleText(g))}</small></label>${li?`<label class="ops-fo">Free picks on this item<input type="number" min="0" max="30" data-fo="${esc(g.id)}" value="${li.free_picks_override==null?'':li.free_picks_override}" placeholder="${g.free_picks}"></label>`:''}</li>`}).join('')||'<li class="muted">Make an option group first.</li>'}</ul>
    <label>Preset<select id="ops-pm"><option value="none"${f.preset_mode==='none'?' selected':''}>No preset: customers choose</option><option value="editable"${f.preset_mode==='editable'?' selected':''}>Preset, customers can change it</option><option value="locked"${f.preset_mode==='locked'?' selected':''}>Set menu item: locked, adds in one tap</option></select></label>
-   ${f.preset_mode!=='none'?`<div class="ops-preset"><p class="muted">The preset's choices:</p>${used.map(g=>`<fieldset><legend>${esc(g.name)}</legend>${g.options.filter(x=>x.active).map(x=>`<label class="chk"><input type="${g.is_size||g.max_picks===1?'radio':'checkbox'}" name="pd_${esc(g.id)}" data-pd="${esc(x.id)}"${f.defaults.includes(x.id)?' checked':''}> ${esc(x.name)}</label>`).join('')}</fieldset>`).join('')}</div>`:''}
+   ${f.preset_mode!=='none'?`<div class="ops-preset"><p class="muted">The preset's choices:</p>${(pz?C.pzSortGroups(used):used).map(g=>`<fieldset><legend>${esc(g.name)}</legend>${g.options.filter(x=>x.active).map(x=>`<label class="chk"><input type="${g.is_size||g.max_picks===1?'radio':'checkbox'}" name="pd_${esc(g.id)}" data-pd="${esc(x.id)}"${f.defaults.includes(x.id)?' checked':''}> ${esc(x.name)}</label>`).join('')}</fieldset>`).join('')}</div>`:''}
    <label class="chk"><input type="checkbox" id="ops-note"${f.line_note_enabled?' checked':''}> Customers can add special instructions (up to 200 characters)</label>
    <p class="muted"><small>This item counts as one product toward your plan's limit, whatever its options.</small></p>
    <p><button type="button" class="btn" id="ops-psave">Save item options</button></p></div>`};
@@ -53,7 +54,7 @@ async function mount(el,o){
   el.innerHTML=`<h4 id="ops-top">Item options</h4>${msg?`<div class="notice ${msg.ok?'ok':'err'}" role="status">${esc(msg.t)}</div>`:''}
    ${S.template_live?'<p class="muted">Sizes, crusts, toppings and extras for your items. Customers choose on your shop page and the price is worked out by Carriacou Connect. Options do not count toward your product limit.</p>':'<div class="notice">Item options work while your storefront template is live. Items with options cannot be ordered while it is paused, but you can still mark options sold out.</div>'}
    ${S.can_edit?'':'<p class="muted">Only the shop owner or a sub-admin can change item options.</p>'}
-   <ul class="ops-gl">${S.groups.map(groupCard).join('')||'<li class="muted">No option groups yet.</li>'}</ul>
+   <ul class="ops-gl">${(S.template_live==='pizzeria'&&C.pzSortGroups?C.pzSortGroups(S.groups):S.groups).map(groupCard).join('')||'<li class="muted">No option groups yet.</li>'}</ul>
    ${S.can_edit&&S.template_live&&!edit?'<p><button type="button" class="btn alt" id="ops-new">New option group</button></p>':''}
    ${edit?editorHtml():''}
    ${S.can_edit&&S.template_live?`<h4>Items</h4><label>Choose an item<select id="ops-pick"><option value="">Choose…</option>${S.products.filter(p=>p.active).map(p=>`<option value="${esc(p.id)}"${p.id===prodId?' selected':''}>${esc(p.name)}${p.has_options?' (has options)':''}${p.preset_mode==='locked'?' · set menu':''}</option>`).join('')}</select></label>${prodId?prodHtml():''}`:''}`;

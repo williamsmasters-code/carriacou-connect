@@ -1,5 +1,5 @@
 {
-"_v": "1.36.0",
+"_v": "1.36.1",
 "lang.choose": "Scegli la lingua",
 "lang.suggest": "Vuoi vedere questo sito in {lang}?",
 "lang.suggest_yes": "Sì",
@@ -46,8 +46,8 @@
 "foot.sell": "Vendi su Carriacou Connect",
 "foot.terms": "Condizioni per i venditori (bozza)",
 "foot.tag": "Mare, barriera corallina, spezie e vela: fatto a Carriacou.",
-"banner.mock": "Anteprima v1.36 – i prodotti contrassegnati SAMPLE sono fittizi. Paga al ritiro o con carta in MODALITÀ TEST (niente denaro reale). Consegna in arrivo. CC Cash e i piani sono in MODALITÀ TEST. Nessun addebito reale.",
-"banner.live": "Anteprima v1.36 – i prodotti contrassegnati SAMPLE sono fittizi. Per ora solo pagamento al ritiro (carta in arrivo). Consegna in arrivo. CC Cash e i piani sono in MODALITÀ TEST. Nessun addebito reale.",
+"banner.mock": "Anteprima v1.36.1 – i prodotti contrassegnati SAMPLE sono fittizi. Paga al ritiro o con carta in MODALITÀ TEST (niente denaro reale). Consegna in arrivo. CC Cash e i piani sono in MODALITÀ TEST. Nessun addebito reale.",
+"banner.live": "Anteprima v1.36.1 – i prodotti contrassegnati SAMPLE sono fittizi. Per ora solo pagamento al ritiro (carta in arrivo). Consegna in arrivo. CC Cash e i piani sono in MODALITÀ TEST. Nessun addebito reale.",
 "cat.food": "Cibo e spezie",
 "cat.crafts": "Artigianato e arte",
 "cat.fashion": "Moda e tessuti",

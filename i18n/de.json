@@ -1,5 +1,5 @@
 {
-"_v": "1.36.0",
+"_v": "1.36.1",
 "lang.choose": "Sprache wählen",
 "lang.suggest": "Diese Seite auf {lang} anzeigen?",
 "lang.suggest_yes": "Ja",
@@ -46,8 +46,8 @@
 "foot.sell": "Auf Carriacou Connect verkaufen",
 "foot.terms": "Verkäuferbedingungen (Entwurf)",
 "foot.tag": "Meer, Riff, Gewürze und Segel: gemacht auf Carriacou.",
-"banner.mock": "Vorschau v1.36 – mit SAMPLE gekennzeichnete Produkte sind fiktiv. Bezahlung bei Abholung oder per Karte im TESTMODUS (kein echtes Geld). Lieferung folgt bald. CC Cash und Tarife sind im TESTMODUS. Keine echte Abrechnung.",
-"banner.live": "Vorschau v1.36 – mit SAMPLE gekennzeichnete Produkte sind fiktiv. Vorerst nur Bezahlung bei Abholung (Kartenzahlung folgt bald). Lieferung folgt bald. CC Cash und Tarife sind im TESTMODUS. Keine echte Abrechnung.",
+"banner.mock": "Vorschau v1.36.1 – mit SAMPLE gekennzeichnete Produkte sind fiktiv. Bezahlung bei Abholung oder per Karte im TESTMODUS (kein echtes Geld). Lieferung folgt bald. CC Cash und Tarife sind im TESTMODUS. Keine echte Abrechnung.",
+"banner.live": "Vorschau v1.36.1 – mit SAMPLE gekennzeichnete Produkte sind fiktiv. Vorerst nur Bezahlung bei Abholung (Kartenzahlung folgt bald). Lieferung folgt bald. CC Cash und Tarife sind im TESTMODUS. Keine echte Abrechnung.",
 "cat.food": "Essen & Gewürze",
 "cat.crafts": "Kunsthandwerk & Kunst",
 "cat.fashion": "Mode & Textilien",

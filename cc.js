@@ -322,14 +322,14 @@ function layout(){
  document.querySelectorAll('[data-cc-cardnote]').forEach(e=>e.textContent=cardNote());
  const live=configured;
  const out=live?authLinks():'<a href="login.html">Sign in</a>';
- const msg=live?('Preview v1.36 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
+ const msg=live?('Preview v1.36.1 – products labeled SAMPLE are fictional. '+((window.CCONNECT_CONFIG||{}).PAYMENTS_MODE==='mock'?'Pay on pickup, or by card in TEST MODE (no real money). ':'Pay on pickup only for now (card payments coming soon). ')+'Delivery coming soon. CC Cash and plans are TEST MODE. No real billing.'):'Preview v1.1 – all vendors and products are SAMPLE data. Accounts are not switched on yet. No real payments.';
  if(!document.querySelector('link[data-cc-fonts]')){const l=document.createElement('link');l.rel='stylesheet';l.dataset.ccFonts='1';l.href='https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap';document.head.appendChild(l)}
  const m=document.querySelector('main');if(m)m.id='main';
  const home=document.body.dataset.page==='home';
  document.body.insertAdjacentHTML('afterbegin','<a class="skip" href="#main">Skip to content</a><div class="banner">'+msg+'</div><header><div class="row"><a class="logo" href="index.html">'+LOGO+'<div>Carriacou <span>Connect</span><small class="slogan">Shop the island, Online</small></div></a><span id="roleChip" class="rolechip rc-guest">Guest</span><nav aria-label="Main"><a class="mktbtn'+(/browse\.html$/.test(location.pathname)||document.body.dataset.page==='browse'?' on" aria-current="page':'')+'" href="browse.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9M5 13v7h14v-7"/></svg>Marketplace</a><a class="cartlink" href="cart.html">Cart<b id="cartCount">0</b></a><span id="bellWrap"></span><button type="button" class="navbtn" id="navBtn" aria-expanded="false" aria-controls="navMore"><span class="nb-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="nb-t">Menu</span></button><div id="navMore" class="navmore"><span id="roleNav"><a href="tiers.html">Plans</a><a href="apply.html">Sell</a></span><span id="authNav">'+out+'</span></div></nav><div class="navscrim" id="navScrim" hidden></div></div></header>');
  navMenu();roleHero();setRole('guest');cartBadge();if(!window.CC_CART_WIRED){window.CC_CART_WIRED=1;addEventListener('storage',e=>{if(!e.key||e.key==='cconnect_cart_v1'||e.key==='cconnect_cart_lines_v1')cartBadge()});addEventListener('pageshow',cartBadge)}
  const hasBand=document.querySelector('.band');
- document.body.insertAdjacentHTML('beforeend',(hasBand?'':WAVE('#04202c',false).replace('class="wave-sep"','class="wave-sep foot-wave"'))+'<footer><b>Carriacou Connect®</b><br>by Williams’ Tech · Marketplace v1.36 preview<br><a href="apply.html">Sell on Carriacou Connect</a> · <a href="vendor-terms.html">Vendor terms (draft)</a><br>Sea, reef, spice and sail: made on Carriacou.</footer>');
+ document.body.insertAdjacentHTML('beforeend',(hasBand?'':WAVE('#04202c',false).replace('class="wave-sep"','class="wave-sep foot-wave"'))+'<footer><b>Carriacou Connect®</b><br>by Williams’ Tech · Marketplace v1.36.1 preview<br><a href="apply.html">Sell on Carriacou Connect</a> · <a href="vendor-terms.html">Vendor terms (draft)</a><br>Sea, reef, spice and sail: made on Carriacou.</footer>');
  if(live)authNav();
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});window.CC_REVEAL=()=>document.querySelectorAll('.rv:not(.in)').forEach(x=>io.observe(x))}
  else window.CC_REVEAL=()=>document.querySelectorAll('.rv').forEach(x=>x.classList.add('in'));
@@ -442,8 +442,25 @@ function orderLines(o){
  window.CC_A2HS={add,sheet,dismiss,install,KEY};
 })();
 
+// v1.36.1 Pizza sections always read Size, Crust, Cheese, Sauce, Toppings, then any other section in its stored order.
+// The stored order comes from the shop's option-group positions (live "Custom Pizza": Cheese, Crust, Sauce, Size, Toppings), so the
+// pages sort by this fixed rank on the device; nothing stored is changed. Only used where pizza sections are shown (Pizzeria items).
+const PZ_RANK=[[/^(pizza )?sizes?$|^tama(ñ|n)os?$/i,0],[/crust|dough|masa|corteza/i,1],[/cheese|queso/i,2],[/sauce|salsa/i,3],[/topping|cobertura/i,4]];
+function pzRank(name){const n=String(name||'').trim();for(const [re,r] of PZ_RANK)if(re.test(n))return r;return 5}
+const pzStable=(arr,nameOf)=>arr.map((x,i)=>[x,i]).sort((a,b)=>pzRank(nameOf(a[0]))-pzRank(nameOf(b[0]))||a[1]-b[1]).map(x=>x[0]);
+// option groups of a product (product_options): the size group first, then by name rank
+function pzSortGroups(groups){if(!Array.isArray(groups))return groups;return groups.map((g,i)=>[g,i]).sort((a,b)=>(a[0].is_size?0:Math.max(1,pzRank(a[0].name)))-(b[0].is_size?0:Math.max(1,pzRank(b[0].name)))||a[1]-b[1]).map(x=>x[0])}
+// saved choices of an order line (selections[]): entries of one group stay together and keep their order
+function pzSortSel(sel){if(!Array.isArray(sel))return sel;const order=[],by=new Map();
+ sel.forEach(s=>{const k=s&&s.group_id!=null?s.group_id:(s&&s.group)||'';if(!by.has(k)){by.set(k,[]);order.push(k)}by.get(k).push(s)});
+ return pzStable(order,k=>((by.get(k)[0]||{}).group)).flatMap(k=>by.get(k))}
+// a saved summary "Cheese: Cheddar · Crust: Classic · ...": reorder the " · " parts by their "Group:" label (parts without a label keep their place at the end)
+function pzSortSummary(str){if(typeof str!=='string'||str.indexOf(' · ')<0)return str;const parts=str.split(' · ');
+ if(!parts.some(p=>/^[^:]{1,60}: /.test(p)))return str;
+ return pzStable(parts,p=>{const m=/^([^:]{1,60}): /.exec(p);return m?m[1]:''}).join(' · ')}
+
 // v1.23: the chosen options and special instructions of one order line (order_items.options_summary / line_note), for receipts and vendor views
-function optLine(it){if(!it)return '';const s=it.options_summary||it.summary||'',n=it.line_note||it.note||'';return (s?'<span class="oi-opts">'+String(s).split(' · ').map(esc).join('<br>')+'</span>':'')+(n?'<span class="oi-note">Note: '+esc(n)+'</span>':'')}
+function optLine(it){if(!it)return '';const s=pzSortSummary(it.options_summary||it.summary||''),n=it.line_note||it.note||'';return (s?'<span class="oi-opts">'+String(s).split(' · ').map(esc).join('<br>')+'</span>':'')+(n?'<span class="oi-note">Note: '+esc(n)+'</span>':'')}
 
 // v1.32.1: shared "Open Order Board" entry points (dashboard, studio, storefront editor, owner public bar).
 // Same gating as the Orders-tab button: a live Pizzeria or Restaurant storefront.
@@ -458,7 +475,7 @@ const boardEntry={TPL:BOARD_TPL,isTpl:boardIsTpl,href:boardHref,
   sfmHtml:(id,n)=>`<a class="btn sm" id="ob-open-sfm" href="${boardHref(id)}">Open Order Board${boardCount(n)}</a>`,
   publicHtml:id=>`<a class="btn sm" id="ob-open-public" href="${boardHref(id)}">Open Order Board</a>`};
 
-window.CC={cancelWhy,boardEntry,optLine,linesCount,cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,youSavedText,cartMerchandise,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
+window.CC={pzSortGroups,pzSortSel,pzSortSummary,pzRank,cancelWhy,boardEntry,optLine,linesCount,cardNote,flags,POINTS_NOTE,confirmPay,setRole,cart,cartCount,cartBadge,live,orderLines,youSavedText,cartMerchandise,acctStatus,PCOLS,PCOLS_BASE,TESTBANNER,cents,toCents,uuid,payPill,noteSummary,newBadge,notesWidget,NOTE_POLL,SLABEL,stPill,fdate,fnice,payText,nextSteps,timeline,safeNext,WAVE,configured,client,esc,getUser,layout,TIER_LABEL,TIER_LIMIT,TIERS,lim,ROLE_LABEL,ROLE_PERMS,
  xcd:n=>'EC$'+Number(n).toFixed(2)};
 layout();
 })();
