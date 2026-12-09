@@ -71,6 +71,8 @@ function drawPizza(P,pick){
  P.groups.filter(g=>g.allow_half||(!g.is_size&&g!==sauceG&&g!==cheeseG&&g!==crustG&&g.max_picks>1)).forEach(g=>pick[g.id].forEach(s=>{const nm=name(s.option_id);
   items.push({nm,c:col(nm),half:s.placement==='left'||s.placement==='right'?s.placement:'whole',n:Math.round(base*(/extra|double/i.test(nm)?1.6:1))})}));
  const rp=Math.max(3.6,Math.min(5.6,sauceR/15));
+ // v1.36.1 the dashed Left / Right divider and labels only when a topping is on a half (the viewBox keeps the space, so nothing moves)
+ const showHalves=items.some(x=>x.half==='left'||x.half==='right');
  const seed=pzHash(items.map(x=>x.nm+':'+x.half).join('|')+'|'+R+'|'+cw);
  const rng=pzRng(seed);
  let dots='';
@@ -93,8 +95,8 @@ function drawPizza(P,pick){
   <circle r="${sauceR}" fill="${sauceCol(sauce)}"/>
   ${cheese?`<circle r="${sauceR-3}" fill="#f7dc8a" opacity=".85"/>`:''}
   ${dots}
-  <line x1="0" y1="${-R-6}" x2="0" y2="${R+6}" stroke="#04202c" stroke-width="1.4" stroke-dasharray="4 4" opacity=".55"/>
-  <text x="${-R/2}" y="${R+16}" text-anchor="middle" font-size="10" fill="#04202c">Left</text><text x="${R/2}" y="${R+16}" text-anchor="middle" font-size="10" fill="#04202c">Right</text></svg>`}
+  ${showHalves?`<line class="pz-halfdiv" x1="0" y1="${-R-6}" x2="0" y2="${R+6}" stroke="#04202c" stroke-width="1.4" stroke-dasharray="4 4" opacity=".55"/>
+  <text class="pz-halflbl" x="${-R/2}" y="${R+16}" text-anchor="middle" font-size="10" fill="#04202c">Left</text><text class="pz-halflbl" x="${R/2}" y="${R+16}" text-anchor="middle" font-size="10" fill="#04202c">Right</text>`:''}</svg>`}
 function listHtml(P,pick){
  const name=id=>{for(const g of P.groups){const x=g.options.find(o=>o.id===id);if(x)return x.name}return ''};
  return P.groups.map(g=>{const c=pick[g.id];if(!c.length)return '';

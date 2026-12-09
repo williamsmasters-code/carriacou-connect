@@ -1499,7 +1499,8 @@ v1.36.1 PIZZA SECTION ORDER + BUILDER PIZZA GRAPHIC (local only; not pushed)
   same pizza always looks the same. Pieces are pushed apart so they do not overlap, and they stay off the centre line of a half.
   Several toppings are dealt round-robin into one spiral so each covers the whole pie. Left / right toppings stay in their own half.
   Pieces per topping grow with the pizza size, and a topping called Extra or Double gets 1.6 times as many. Sauce and cheese stay
-  discs under the toppings (unchanged). The dashed Left / Right line and labels are still always shown.
+  discs under the toppings (unchanged). The dashed Left / Right line and labels appear only when at least one topping is placed on a half (Daniel, 10:17 AM AST);
+  the drawing keeps the same size and viewBox either way, so the pizza does not move.
   Service worker VERSION v1.36.1. Banner and footer v1.36.1. Dictionary _v / DICT_V 1.36.1.
   Tests (outside the repo, /workspace/cconnect/test): pizza_order_flow.js (stored live order forced in the mock, builder steps and legend,
   summaries, kitchen ticket, topping spread / overlap / halves / stability), pizzeria_flow.js, cart_flow.js, options_flow.js,
