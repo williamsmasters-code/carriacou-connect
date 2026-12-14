@@ -1,4 +1,4 @@
-CARRIACOU CONNECT MARKETPLACE v1.36.1 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
+CARRIACOU CONNECT MARKETPLACE v1.37 (static preview + optional Supabase accounts + TEST-MODE wallets + vendor analytics + plans + team accounts + multi-photo products + bulk upload + Standard analytics + platform analytics + advanced/premium analytics + admin customer management + tax and delivery fees + real vendor onboarding + live updates + storefront templates + Pizzeria template and deals + quicker Storefront access + several storefronts + storefront looks + Restaurant template and catering + Food Store template + vendor rename and business numbers + order board and dine-in tables/tabs + customer languages)
 ===================================================
 ALL VENDORS AND PRODUCTS ARE SAMPLE DATA. NO REAL PAYMENTS.
 
@@ -1505,3 +1505,34 @@ v1.36.1 PIZZA SECTION ORDER + BUILDER PIZZA GRAPHIC (local only; not pushed)
   Tests (outside the repo, /workspace/cconnect/test): pizza_order_flow.js (stored live order forced in the mock, builder steps and legend,
   summaries, kitchen ticket, topping spread / overlap / halves / stability), pizzeria_flow.js, cart_flow.js, options_flow.js,
   tabs_flow.js, vendor_es_flow.js, i18n_check.mjs. Screens in /workspace/cconnect/screens/v1_36_1/.
+
+v1.37 STOREFRONT QR CODE (local only; not pushed)
+  Daniel (pt199u): "For storefronts, lets have a QR code that can direct people directly to their storefront page."
+  Links (the ones the site already uses):
+    Main storefront: https://williamsmasters-code.github.io/carriacou-connect/vendor.html?id=<shop id>. The shop id (uuid) never changes,
+      also not when the shop is renamed.
+    Extra storefront: https://williamsmasters-code.github.io/carriacou-connect/vendor.html?s=<web address>. If the web address is changed,
+      the old one keeps working (storefront slug aliases, vendor_rename.sql), so printed codes keep working.
+    The link is built from the folder of the current page, so it is the live address on GitHub Pages.
+  Library: qrcode-generator 2.0.4 by Kazuhiko Arase, MIT license (http://www.opensource.org/licenses/mit-license.php), vendored unchanged as
+    vendor/qrcode-generator-2.0.4.js (dist/qrcode.js + dist/qrcode_UTF8.js, plus a line that sets window.qrcode). No CDN. The MIT license allows
+    use, copying and distribution with the copyright and license notice, which is kept at the top of the file.
+    Error correction Q, quiet zone of 4 modules, black on white.
+  storefront_qr.js: the "Storefront QR code" card: QR preview, storefront name, the link with Copy link, Download PNG (1025 x 1025 px,
+    file named after the shop, e.g. Gadgets-of-Carriacou-storefront-qr.png), Print sign, and Share on phones that support the Web Share API
+    (shares the PNG file when the phone allows it, otherwise the link). The library loads only when a card is drawn.
+    Print sign: a new page with the shop name, the QR, "Scan to shop / order online", a small Spanish line "Escanea para comprar / pedir en línea",
+    the link and Carriacou Connect. A5 on small screens, A4 on wide screens. It opens the print dialog by itself; a Print button stays for later.
+  Where: vendor dashboard, under the tab row (auth.js); Storefront tab (Studio), at the end of the "Your storefronts" section, for the
+    selected storefront (storefronts.js). Extra open storefronts: a picker on the dashboard card (read with shop_storefronts, read-only).
+    An extra storefront that is not open yet shows "The QR code is shown once this storefront is open."
+  All tiers (Lite to Enterprise). The tier document (Carriacou_Connect_Basic_Doc.txt) says nothing about QR codes or sharing links.
+  Shown to the whole shop team, staff included. Shown only while the shop is approved.
+  No customer Share / QR button on the public storefront: the storefront templates already have their own layouts, and a button there would add clutter.
+  No database change.
+  Vendor Spanish: i18nwork/vmaster/g6_storefrontqr.psv (vendor dictionaries 3,208 keys).
+  style.css: QR card styles; html scroll-padding-top so controls scrolled into view stay clear of the sticky site header.
+  Service worker VERSION v1.37; caches vendor/qrcode-generator-2.0.4.js and storefront_qr.js. Banner and footer v1.37. DICT_V and dictionary _v 1.37.0.
+  Tests (outside the repo, /workspace/cconnect/test): qr_flow.js (jsQR decoding, PNG download, 200 px phone-camera size, print sign, EN and ES,
+  extra storefronts, Lite, staff, logged-out phone, service worker), storefronts_flow.js, sf_access_flow.js, vendor_es_flow.js, i18n_check.mjs.
+  Screens in /workspace/cconnect/screens/v1_37/.
