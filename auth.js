@@ -308,7 +308,7 @@ async vendordash(){
    if(t==='campaigns'&&!cpDone){cpDone=true;if(window.CC.campaigns)window.CC.campaigns.mount($('#tab-campaigns'),{sb,vendor,plan,isOwner});else $('#tab-campaigns').innerHTML='<div class="notice err">Campaigns did not load. Refresh the page.</div>'}
    if(t==='analytics'&&!anDone){anDone=true;if(window.CC.analytics)window.CC.analytics.mount($('#tab-analytics'),{sb,vendor,plan,isOwner,perms:[...perms],onEdit:goEdit,onUpgrade:()=>{if(TABS.includes('team'))showTab('team');else location.href='tiers.html'}});else $('#tab-analytics').innerHTML='<div class="notice err">Analytics did not load. Refresh the page.</div>'}};
   if(window.CC.reviews&&$('#vnbox'))window.CC.reviews.noticesMount($('#vnbox'),sb,vendor);
-  if(window.CC.storefrontQR&&$('#sfqr-dash-mount'))window.CC.storefrontQR.dashboard($('#sfqr-dash-mount'),{sb,vendor}).catch(()=>{}); // v1.37 Storefront QR code
+  if(window.CC.storefrontQR&&$('#sfqr-dash-mount'))Promise.resolve(window.CC.storefrontQR.dashboard($('#sfqr-dash-mount'),{sb,vendor})).catch(()=>{}); // v1.37 Storefront QR code
   if(window.CC.onboarding&&vendor.status==='approved')window.CC.onboarding.mount($('#onbox'),{sb,vendor,me,isOwner,can,TABS,goTab:t=>{showTab(t);const el=document.getElementById(t==='products'?'pform':'tab-'+t);if(el)el.scrollIntoView({block:'start'})},reload:()=>draw()});
   document.querySelectorAll('.dtabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
   const {stPill,fdate,fnice,payText,nextSteps}=window.CC;

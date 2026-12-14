@@ -121,7 +121,7 @@ async function render(el,items,where){
 // Dashboard: the main storefront. Extra open storefronts are listed when the Storefront tab data is already loaded (no extra request here).
 function dashItems(vendor,list){
  const items=[{name:vendor.name,url:mainUrl(vendor.id),file:fileName(vendor.name)}];
- (list||[]).filter(s=>!s.is_primary&&s.status==='live'&&(!s.grace_until||new Date(s.grace_until)>new Date())).forEach(s=>items.push({name:s.name,url:extraUrl(s.slug),file:fileName(vendor.name,s.name),note:'This extra storefront link uses its web address. If you change the web address later, codes printed with the old address still open it.'}));
+ (list||[]).filter(s=>!s.is_primary&&s.status==='live'&&(!s.grace_until||new Date(s.grace_until)>new Date())).forEach(s=>items.push({name:s.name,url:extraUrl(s.slug),file:fileName(vendor.name,s.name),note:vendor.name&&s.name!==vendor.name?'Storefront of '+vendor.name:''}));
  return items}
 async function dashboard(el,o){const vendor=o.vendor;if(!vendor||!vendor.id)return;
  if(vendor.status&&vendor.status!=='approved'){el.innerHTML='';return}
@@ -130,14 +130,12 @@ async function dashboard(el,o){const vendor=o.vendor;if(!vendor||!vendor.id)retu
  try{if(o.sb){const r=await o.sb.rpc('shop_storefronts',{p_vendor_ids:[vendor.id]});
   const all=r&&!r.error&&Array.isArray(r.data)&&r.data[0]?(r.data[0].storefronts||[]):[];
   if(all.some(x=>!x.is_primary))await render(el,dashItems(vendor,all),'dash')}}catch(e){}}
-  const all=r&&!r.error&&Array.isArray(r.data)&&r.data[0]?(r.data[0].storefronts||[]):[];
-  if(all.filter(s=>!s.is_primary).length)await render(el,dashItems(vendor,all.map(s=>Object.assign({status:'live'},s))),'dash')}}catch(e){}}
 
 // Storefront tab: the selected storefront
 function studio(el,vendor,s){if(!el)return;
  if(!s||!(s.is_primary||s.status==='live')){el.innerHTML=s&&!s.is_primary?`<section class="sfqr sfqr-off"><h3>Storefront QR code</h3><p class="muted">The QR code is shown once this storefront is open.</p></section>`:'';return}
  const it=s.is_primary?{name:vendor.name,url:mainUrl(vendor.id),file:fileName(vendor.name)}
-  :{name:s.name,url:extraUrl(s.slug),file:fileName(vendor.name,s.name),note:'This extra storefront link uses its web address. If you change the web address later, codes printed with the old address still open it.'};
+  :{name:s.name,url:extraUrl(s.slug),file:fileName(vendor.name,s.name),note:vendor.name&&s.name!==vendor.name?'Storefront of '+vendor.name:''};
  render(el,[it],'studio')}
 
 C.storefrontQR={mainUrl,extraUrl,fileName,canvasFor,dashboard,studio,render,EC};

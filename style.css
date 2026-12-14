@@ -1474,3 +1474,5 @@ html.i18n-wait body{visibility:hidden}
 .sfqr-pick label{display:inline-flex;gap:.4rem;align-items:center}
 .sfqr-mount .sfqr{background:#fff}
 @media(max-width:480px){.sfqr-prev{margin:0 auto}.sfqr-cv{width:180px;height:180px}}
+/* v1.37: the Storefront tab is taller with the QR card; keep controls clear of the sticky site header when the page scrolls them into view */
+html{scroll-padding-top:calc(var(--hdr-h,72px) + 12px)}
