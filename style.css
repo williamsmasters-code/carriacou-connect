@@ -1455,3 +1455,22 @@ html.i18n-wait body{visibility:hidden}
 .ops-opts th{color:#fff}
 /* v1.35 Spanish labels are longer: tighter Studio tabs on tablets and small laptops; they wrap to a second row rather than push the page wider */
 @media(min-width:761px){html[lang=es] .dtabs.vtabs{flex-wrap:wrap;gap:.25rem;border-radius:26px}html[lang=es] .dtabs.vtabs button{padding:.5rem .8rem}}
+
+/* v1.37 Storefront QR code card (vendor dashboard and Storefront tab) */
+.sfqr{background:#fff;border:1px solid #d9e3e6;border-radius:16px;padding:.9rem 1.05rem;margin:.8rem 0 1rem;box-shadow:0 4px 14px -10px #0004}
+.sfqr h3{margin:0 0 .25rem}
+.sfqr>p{margin:.2rem 0 .6rem}
+.sfqr-body{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:flex-start}
+.sfqr-prev{flex:0 0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:.4rem;line-height:0}
+.sfqr-cv{width:200px;height:200px;max-width:100%;image-rendering:pixelated;display:block}
+.sfqr-info{flex:1 1 16rem;min-width:0}
+.sfqr-name{font-weight:800;margin:.1rem 0 .4rem}
+.sfqr-urll{display:block;font-size:.9rem;margin:0 0 .4rem}
+.sfqr-url{display:block;width:100%;box-sizing:border-box;margin-top:.2rem;font-size:.85rem;padding:.45rem .55rem;border:1px solid #cbd5d9;border-radius:8px;background:#f8fafc;color:#04202c}
+.sfqr-acts{display:flex;flex-wrap:wrap;gap:.45rem;margin:.4rem 0}
+.sfqr-acts .btn{width:auto;min-height:44px}
+.sfqr-msg{min-height:1.2em;margin:.2rem 0 0;font-weight:600}
+.sfqr-note{margin:.2rem 0}
+.sfqr-pick label{display:inline-flex;gap:.4rem;align-items:center}
+.sfqr-mount .sfqr{background:#fff}
+@media(max-width:480px){.sfqr-prev{margin:0 auto}.sfqr-cv{width:180px;height:180px}}
