@@ -60,7 +60,6 @@ async function mount(el,o){
    ${s.status==='awaiting_payment'?`<p class="notice">Approved. <b>${money(b.invoice_cents)}</b> is invoiced${b.from_funds_cents>0?' ('+money(b.from_funds_cents)+' already taken from CC Cash)':''}. It opens as soon as this is paid.${D.can_pay?' <button type="button" class="btn sm" id="sfm-pay">Pay from CC Cash</button>':''}</p>`:''}
    ${s.status==='denied'?`<p class="notice err">Denied: ${esc(s.deny_reason||'')}</p>`:''}
    ${!s.is_primary&&s.status==='live'&&s.grace_until?`<p class="notice">Your plan now allows ${D.max} storefront${D.max===1?'':'s'}. ${new Date(s.grace_until)>new Date()?'This one stays open until '+esc(dOnly(s.grace_until))+', then closes until you upgrade.':'It is closed to shoppers until you upgrade.'} <a href="tiers.html">See plans</a></p>`:''}
-   <div class="sfqr-mount" id="sfqr-studio-mount"></div>
    ${ed?detailsHtml(s)+(C.look&&('look' in s)?'<div id="sfm-look" class="sfm-look"></div>':'')+productsHtml(s)+stockHtml(s):''}
   </div>`};
  const detailsHtml=s=>`<form class="sfs-box" id="sfm-det" novalidate><h4>Details</h4>${vendor.vendor_number?`<p class="muted vnum-line">Business number: <span class="vnum">${esc(vendor.vendor_number)}</span> <small>(this never changes)</small></p>`:''}<fieldset>
@@ -110,7 +109,7 @@ async function mount(el,o){
    <p class="muted sfm-lim"><b>${D.used} of ${D.max}</b> storefront${D.max===1?'':'s'} on your ${esc(TL[D.tier]||D.tier)} plan${D.max===1?' (Pro: up to 3, Enterprise: up to 20)':''}.</p>
    ${msg?`<div class="notice${msg.ok?' ok':' err'}" role="status">${esc(msg.t)}</div>`:''}
    ${D.storefronts.length>1?`<div class="sfm-switch" role="group" aria-label="Choose a storefront">${D.storefronts.map(x=>{const [l,c]=state(x);return `<button type="button" class="sfm-chip${x.id===sel?' on':''}" data-sel="${esc(x.id)}" aria-pressed="${x.id===sel}"><b>${esc(x.name)}</b><small><span class="dot ${c}"></span>${esc(x.is_primary?'Main':l)}${x.location_name?' · '+esc(x.location_name):''}</small></button>`}).join('')}</div>`:''}
-   ${s?card(s):''}${addHtml()}</section>`;
+   ${s?card(s):''}${addHtml()}<div class="sfqr-mount" id="sfqr-studio-mount"></div></section>`;
   msg=null;wire()};
  const run=async(fn,okText)=>{try{const r=await fn();if(r.error){say(fixErr(r.error.message),false)}else{if(okText)say(okText,true);await load()}}catch(e){say(fixErr(e.message),false)}draw()};
  const getQuote=async()=>{const t=(el.querySelector('#sfa-tpl')||{}).value||'';const r=await sb.rpc('storefront_fee_quote',{p_vendor:vendor.id,p_template:t||null});quote=r.error?null:r.data;const b=el.querySelector('#sfa-quote');if(b)b.innerHTML=quoteHtml(quote)};
